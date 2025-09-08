@@ -1,6 +1,5 @@
 {
 
-    "version": 2,
     "rewrites": [{ "source": "/(.*)", "dectination": "/index.html" }]
 }
 
