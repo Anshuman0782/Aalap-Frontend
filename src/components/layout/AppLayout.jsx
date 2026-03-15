@@ -15,7 +15,6 @@ import {
 import { useErrors, useSocketEvents } from "../../hooks/hook";
 import { getSocket } from "../../socket";
 import {
-  NEW_MESSAGE,
   NEW_MESSAGE_ALERT,
   NEW_REQUEST,
   ONLINE_USERS,
@@ -161,3 +160,4 @@ const AppLayout = () => (WrappedComponent) => {
 };
 
 export default AppLayout;
+

@@ -2,7 +2,7 @@ import React, { Fragment, useCallback, useEffect } from "react";
 import AppLayout from "../components/layout/AppLayout";
 import { IconButton, Skeleton, Stack } from "@mui/material";
 import { useRef } from "react";
-import { AttachFile as AttachFileIcon, Send as SendIcon } from "@mui/icons-material";
+import { AttachFile as AttachFileIcon, Send as SendIcon, EmojiEmotions as EmojiIcon } from "@mui/icons-material";
 import { grayColor, orange } from "../constants/color";
 import { InputBox } from "../components/styles/StyleComponents";
 import FileMenu from "../components/dialogs/FileMenu";
@@ -19,6 +19,7 @@ import { removeNewMessagesAlert } from "../redux/reducers/chat";
 import { TypingLoader } from "../components/layout/Loaders";
 import { useNavigate } from "react-router-dom";
 import { Box } from "@mui/material";
+import EmojiPicker from "emoji-picker-react";
 
 
 const Chat = ({chatId, user }) => {
@@ -35,6 +36,8 @@ const Chat = ({chatId, user }) => {
   const [messages, setMessages] = useState([]);
   const [page, setPage ] = useState(1);
   const [fileMenuAnchor, setFileMenuAnchor ] = useState(null);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+
 
   const [IamTyping, setIamTyping] = useState(false);
   const [userTyping, setUserTyping] = useState(false);
@@ -82,6 +85,15 @@ const Chat = ({chatId, user }) => {
     setFileMenuAnchor(e.currentTarget);
     
   };
+
+  const handleEmojiClick = (emojiData) => {
+  setMessage((prevMessage) => prevMessage + emojiData.emoji);
+  setShowEmojiPicker(false);
+};
+
+const toggleEmojiPicker = () => {
+  setShowEmojiPicker((prev) => !prev);
+};
 
 
   const submitHandler = (e) => {
@@ -200,57 +212,6 @@ const alertListener = useCallback((data) => {
      onSubmit={submitHandler}
     >
 
-      {/* <Stack direction={"row"}
-       height={"100%"}
-       padding={"1rem"}
-       alignContent={"center"}
-       position={"relative"}>
-        <IconButton sx={{
-          position:"absolute",
-          left:"1.5rem",
-          rotate: "30deg",
-        }}
-        onClick={handleFileOpen}
-        >
-          <AttachFileIcon />
-        </IconButton>
-        <InputBox placeholder="Type Message Here..." value={message}
-         onChange={messageOnChange}
-         />
-        <IconButton 
-    type="submit" 
-    sx={{
-       
-        backgroundColor: orange,
-        color: 'white', // Ensure 'white' is in quotes
-        marginLeft: "1rem",
-        padding: "1.1rem",
-        borderRadius: "8px", // Rounded corners for a softer look
-        boxShadow: "0 4px 6px rgba(0, 0, 0, 0.1)", // Slight shadow for depth
-        transition: "background-color 0.3s, transform 0.3s", // Smooth transition for hover
-        "&:hover": {
-            bgcolor: "error.dark",
-            transform: "scale(1.05)", // Slightly enlarge on hover
-        },
-        "&:active": {
-            transform: "scale(0.95)", // Slightly shrink when active
-        },
-        "&:focus": {
-            outline: "none", // Remove default focus outline
-            boxShadow: `0 0 0 3px rgba(255, 165, 0, 0.5)` // Focus ring for accessibility
-        },
-    }}
->
-    
-      
-          <SendIcon />
-        </IconButton>
-      </Stack> */}
-
-
-
-
-
 <Stack
   direction="row"
   alignItems="center"
@@ -259,6 +220,7 @@ const alertListener = useCallback((data) => {
     width: "100%",
     px: { xs: 1, sm: 2 },
     py: 1,
+    pb:1,
     position: "sticky",
     bottom: 0,
     bgcolor: "background.paper",
@@ -275,21 +237,52 @@ const alertListener = useCallback((data) => {
       bgcolor: "rgba(0,0,0,0.04)",
       borderRadius: "25px",
       px: 1,
-      py: 0.5,
+      py: 1,
       boxShadow: "inset 0 1px 2px rgba(0,0,0,0.1)",
     }}
   >
-    <IconButton
-      onClick={handleFileOpen}
-      size="small"
-      sx={{
-        mr: 0.5,
-        color: "text.secondary",
-        transform: "rotate(30deg)",
-      }}
-    >
-      <AttachFileIcon fontSize="small" />
-    </IconButton>
+
+{/* Emoji picker button */}
+<IconButton
+  onClick={toggleEmojiPicker}
+  size="small"
+  sx={{
+    mr: 0.5,
+    color: "text.secondary",
+  }}
+>
+  <EmojiIcon fontSize="small" />
+</IconButton>
+
+{/* Emoji Picker */}
+{showEmojiPicker && (
+  <Box
+    sx={{
+      position: "absolute",
+      bottom: "60px", // adjust depending on layout
+      left: "10px",
+      zIndex: 10,
+      boxShadow: "0px 4px 12px rgba(0,0,0,0.15)",
+      borderRadius: "12px",
+    }}
+  >
+    <EmojiPicker onEmojiClick={handleEmojiClick} />
+  </Box>
+)}
+
+{/* Attachment button */}
+<IconButton
+  onClick={handleFileOpen}
+  size="small"
+  sx={{
+    mr: 0.5,
+    color: "text.secondary",
+    transform: "rotate(30deg)",
+  }}
+>
+  <AttachFileIcon fontSize="small" />
+</IconButton>
+
 
     <InputBox
   placeholder="Type a message..."
@@ -299,7 +292,7 @@ const alertListener = useCallback((data) => {
     flex: 1,
     ml: 0.5, // space between icon & text
     fontSize: "0.95rem",
-    padding: "0.7rem 0.85rem",// ⬅ reduce vertical & horizontal padding
+    padding: "0.65rem 0.80rem",// ⬅ reduce vertical & horizontal padding
     borderRadius: "20px",
     backgroundColor: "#f5f5f5",
   }}

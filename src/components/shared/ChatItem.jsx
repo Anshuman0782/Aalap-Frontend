@@ -26,6 +26,7 @@ const ChatItem = ({
   initial={{ opacity:0, y: "-100%" }}
   whileInView={{opacity: 1, y: 0 }}
   transition={{ delay: index * 0.17 }}
+   viewport={{ once: true }}
     style={{
         display: "flex",
         alignItems: "center",
