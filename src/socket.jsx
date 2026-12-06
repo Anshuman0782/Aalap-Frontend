@@ -14,6 +14,7 @@ const SocketProvider = ({ children }) => {
         () =>
             io(server, {
                 withCredentials: true,
+                autoConnect: false,
                 // Read the token on every (re)connect
                 auth: (cb) => cb({ token: getToken() }),
             }),
@@ -21,7 +22,10 @@ const SocketProvider = ({ children }) => {
     );
 
     // Close the connection when leaving the logged-in area (e.g. logout)
-    useEffect(() => () => socket.disconnect(), [socket]);
+    useEffect(() => {
+        socket.connect();
+        return () => socket.disconnect();
+    }, [socket]);
     return (
         <SocketContext.Provider value={socket}>
             {children}

@@ -9,7 +9,7 @@ import FileMenu from "../components/dialogs/FileMenu";
 import MessageComponent from "../components/shared/MessageComponent";
 import { getSocket } from "../socket";
 import { useState } from "react";
-import { ALERT, CHAT_JOINED, CHAT_LEAVED, MESSAGE_DELETED, NEW_MESSAGE, START_TYPING, STOP_TYPING } from "../constants/events";
+import { ALERT, MESSAGE_DELETED, NEW_MESSAGE, START_TYPING, STOP_TYPING } from "../constants/events";
 import { useChatDetailsQuery, useDeleteMessagesMutation, useGetMessagesQuery } from "../redux/api/api";
 import DeleteMessagesDialog from "../components/dialogs/DeleteMessagesDialog";
 import toast from "react-hot-toast";
@@ -18,13 +18,13 @@ import { useInfiniteScrollTop } from "6pp";
 import { useDispatch } from "react-redux";
 import { setIsFileMenu } from "../redux/reducers/misc";
 import { removeNewMessagesAlert } from "../redux/reducers/chat";
-import { TypingLoader } from "../components/layout/Loaders";
+import ChatHeader from "../components/specific/ChatHeader";
 import { useNavigate } from "react-router-dom";
 import { Box } from "@mui/material";
 import EmojiPicker from "emoji-picker-react";
 
 
-const Chat = ({chatId, user }) => {
+const Chat = ({chatId, user, chats = [], onlineUsers = [] }) => {
   const socket = getSocket();
   const dispatch = useDispatch(); 
   const navigate = useNavigate();
@@ -114,8 +114,6 @@ const toggleEmojiPicker = () => {
   };
 
   useEffect(() => {
-    socket.emit(CHAT_JOINED, { userId: user._id, members });
-
     dispatch(removeNewMessagesAlert(chatId));
 
     return () => {
@@ -125,7 +123,7 @@ const toggleEmojiPicker = () => {
       setPage(1);
       setSelectionMode(false);
       setSelectedIds([]);
-      socket.emit(CHAT_LEAVED, { userId: user._id, members });
+      setUserTyping(false);
     };
   }, [chatId]);
 
@@ -267,9 +265,11 @@ const alertListener = useCallback((data) => {
     }
   };
 
+  const currentChat = chats?.find((c) => c._id === chatId);
+
   return chatDetails.isLoading ? ( <Skeleton /> ) : (
     <Fragment>
-    {selectionMode && (
+    {selectionMode ? (
       <Stack
         direction="row"
         alignItems="center"
@@ -302,6 +302,12 @@ const alertListener = useCallback((data) => {
           </span>
         </Tooltip>
       </Stack>
+    ) : (
+      <ChatHeader
+        chat={currentChat}
+        onlineUsers={onlineUsers}
+        isTyping={userTyping}
+      />
     )}
     <Stack
       ref ={containerRef}
@@ -330,7 +336,6 @@ const alertListener = useCallback((data) => {
 
             )) }
 
-            {userTyping && <TypingLoader />}
 
             <div ref={bottomRef}/>
 

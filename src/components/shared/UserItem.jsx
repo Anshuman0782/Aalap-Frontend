@@ -1,14 +1,45 @@
-import { Add  as AddIcon, Remove as RemoveIcon} from "@mui/icons-material";
-import { Avatar, IconButton, ListItem, Stack, Typography } from "@mui/material";
+import {
+    Add as AddIcon,
+    Remove as RemoveIcon,
+    HourglassTop as PendingIcon,
+    MarkEmailUnread as ReceivedIcon,
+} from "@mui/icons-material";
+import { Avatar, IconButton, ListItem, Stack, Tooltip, Typography } from "@mui/material";
 import React, { memo } from "react";
 import { transformImage } from "../../lib/features";
 
 
 const UserItem = ({user, handler,handlerIsLoading, isAdded = false,
     styling = {},
+    requestStatus = null, // "sent" | "received" | null
  }) => {
  
     const {name, _id, avatar} = user;
+
+    const statusButton = requestStatus && (
+        <Tooltip
+            title={
+                requestStatus === "sent"
+                    ? "Request sent - waiting for reply"
+                    : "This person sent you a request - check notifications"
+            }
+        >
+            <span>
+                <IconButton
+                    size="small"
+                    disabled
+                    sx={{
+                        "&.Mui-disabled": {
+                            bgcolor: requestStatus === "sent" ? "warning.light" : "info.light",
+                            color: "white",
+                        },
+                    }}
+                >
+                    {requestStatus === "sent" ? <PendingIcon /> : <ReceivedIcon />}
+                </IconButton>
+            </span>
+        </Tooltip>
+    );
     return (
         <ListItem>
         <Stack 
@@ -35,7 +66,7 @@ const UserItem = ({user, handler,handlerIsLoading, isAdded = false,
             }}>
                 {name}
                 </Typography>
-            <IconButton
+            {statusButton || <IconButton
             size="small"
             sx={{
                 bgcolor: isAdded ? "error.main" : "primary.main",
@@ -50,7 +81,7 @@ const UserItem = ({user, handler,handlerIsLoading, isAdded = false,
                     isAdded ? <RemoveIcon />: <AddIcon />
                 }
             
-            </IconButton>
+            </IconButton>}
         </Stack>
     </ListItem>
     

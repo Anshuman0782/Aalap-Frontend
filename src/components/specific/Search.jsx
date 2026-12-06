@@ -98,7 +98,7 @@ import {
 } from "@mui/material";
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useAsyncMutation } from "../../hooks/hook";
+import toast from "react-hot-toast";
 import {
   useLazySearchUserQuery,
   useSendFriendRequestMutation,
@@ -110,9 +110,8 @@ const Search = () => {
   const { isSearch } = useSelector((state) => state.misc);
 
   const [searchUser] = useLazySearchUserQuery();
-  const [sendFriendRequest, isLoadingSendFriendRequest] = useAsyncMutation(
-    useSendFriendRequestMutation
-  );
+  const [sendFriendRequest] = useSendFriendRequestMutation();
+  const [sendingId, setSendingId] = useState(null);
 
   const dispatch = useDispatch();
 
@@ -120,8 +119,25 @@ const Search = () => {
   const [users, setUsers] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
 
+  const setStatus = (id, requestStatus) =>
+    setUsers((prev) =>
+      prev.map((u) => (u._id === id ? { ...u, requestStatus } : u))
+    );
+
   const addFriendHandler = async (id) => {
-    sendFriendRequest("Sending Friend Request...", { userId: id });
+    setSendingId(id);
+    const toastId = toast.loading("Sending Friend Request...");
+    try {
+      const res = await sendFriendRequest({ userId: id }).unwrap();
+      setStatus(id, "sent");
+      toast.success(res?.message || "Friend Request Sent", { id: toastId });
+    } catch (error) {
+      const message = error?.data?.message || "Something went wrong";
+      if (message === "Request already sent") setStatus(id, "sent");
+      toast.error(message, { id: toastId });
+    } finally {
+      setSendingId(null);
+    }
   };
 
   const searchCloseHandler = () => dispatch(setIsSearch(false));
@@ -185,7 +201,8 @@ const Search = () => {
               user={i}
               key={i._id}
               handler={addFriendHandler}
-              handlerIsLoading={isLoadingSendFriendRequest}
+              handlerIsLoading={sendingId === i._id}
+              requestStatus={i.requestStatus}
             />
           ))}
         </List>

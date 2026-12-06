@@ -16,6 +16,7 @@ import {
   useGetNotificationsQuery,
 } from "../../redux/api/api";
 import { setIsNotification } from "../../redux/reducers/misc";
+import { transformImage } from "../../lib/features";
 
 const Notifications = () => {
   const { isNotification } = useSelector((state) => state.misc);
@@ -78,7 +79,7 @@ const NotificationItem = memo(({ sender, _id, handler }) => {
         spacing="1rem"
         width="100%"
       >
-        <Avatar src={avatar?.url} alt={name} />
+        <Avatar src={transformImage(avatar?.url || avatar)} alt={name} />
 
         <Typography
           variant="body1"

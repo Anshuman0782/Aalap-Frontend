@@ -10,7 +10,6 @@ const ChatItem = ({
   _id,
   groupChat = false,
   sameSender,
-  isOnline,
   newMessageAlert,
   index = 0,
   handleDeleteChat,
@@ -57,26 +56,6 @@ const ChatItem = ({
 
         }
       </Stack>
-
-     { isOnline && (
-
-      <Box
-         sx={{
-          width: "10px",
-          height: "10px",
-          borderRadius: "50%",
-          backgroundColor: "green",
-          position: "absolute",
-          top: "50%",
-          right: "1rem",
-          transform: "translateY(-50%)",
-         }}
-         />
-
-     )
-
-
-}
 
     </motion.div>
 

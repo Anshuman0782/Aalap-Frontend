@@ -88,6 +88,11 @@ const AppLayout = () => (WrappedComponent) => {
     };
 
     useSocketEvents(socket, eventHandlers);
+
+    // Ask for the current online list whenever a page mounts
+    useEffect(() => {
+      socket.emit(ONLINE_USERS);
+    }, [socket]);
     return (
       <Box
         sx={{
@@ -151,12 +156,18 @@ const AppLayout = () => (WrappedComponent) => {
             item
             xs={12}
             sm={8}
-            md={5}
-            lg={6}
+            md={chatId ? 9 : 5}
+            lg={chatId ? 9 : 6}
             height={"100%"}
             sx={{ display: "flex", flexDirection: "column", overflow: "hidden" }}
           >
-            <WrappedComponent {...props} chatId={chatId} user={user} />
+            <WrappedComponent
+              {...props}
+              chatId={chatId}
+              user={user}
+              chats={data?.chats}
+              onlineUsers={onlineUsers}
+            />
           </Grid>
 
           <Grid
@@ -165,7 +176,9 @@ const AppLayout = () => (WrappedComponent) => {
             lg={3}
             height={"100%"}
             sx={{
-              display: { xs: "none", md: "block" },
+              // My own profile shows on the home page only; an open chat
+              // uses the full width with its own header instead.
+              display: { xs: "none", md: chatId ? "none" : "block" },
               padding: "1.5rem 1rem",
               bgcolor: "rgba(0,0,0,0.85)",
               overflowY: "auto",
