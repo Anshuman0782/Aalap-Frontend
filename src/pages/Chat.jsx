@@ -1,16 +1,18 @@
-import React, { Fragment, useCallback, useEffect } from "react";
+import React, { Fragment, useCallback, useEffect, useMemo } from "react";
 import AppLayout from "../components/layout/AppLayout";
-import { IconButton, Skeleton, Stack } from "@mui/material";
+import { IconButton, Menu, MenuItem, Skeleton, Stack, Tooltip, Typography } from "@mui/material";
 import { useRef } from "react";
-import { AttachFile as AttachFileIcon, Send as SendIcon, EmojiEmotions as EmojiIcon } from "@mui/icons-material";
+import { AttachFile as AttachFileIcon, Send as SendIcon, EmojiEmotions as EmojiIcon, Close as CloseIcon, Delete as DeleteIcon } from "@mui/icons-material";
 import { grayColor, orange } from "../constants/color";
 import { InputBox } from "../components/styles/StyleComponents";
 import FileMenu from "../components/dialogs/FileMenu";
 import MessageComponent from "../components/shared/MessageComponent";
 import { getSocket } from "../socket";
 import { useState } from "react";
-import { ALERT, CHAT_JOINED, CHAT_LEAVED, NEW_MESSAGE, START_TYPING, STOP_TYPING } from "../constants/events";
-import { useChatDetailsQuery, useGetMessagesQuery } from "../redux/api/api";
+import { ALERT, CHAT_JOINED, CHAT_LEAVED, MESSAGE_DELETED, NEW_MESSAGE, START_TYPING, STOP_TYPING } from "../constants/events";
+import { useChatDetailsQuery, useDeleteMessagesMutation, useGetMessagesQuery } from "../redux/api/api";
+import DeleteMessagesDialog from "../components/dialogs/DeleteMessagesDialog";
+import toast from "react-hot-toast";
 import { useErrors, useSocketEvents } from "../hooks/hook";
 import { useInfiniteScrollTop } from "6pp";
 import { useDispatch } from "react-redux";
@@ -38,6 +40,13 @@ const Chat = ({chatId, user }) => {
   const [fileMenuAnchor, setFileMenuAnchor ] = useState(null);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
 
+
+  // ---- Message selection / delete (WhatsApp style) ----
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [messageMenu, setMessageMenu] = useState(null); // { position, message }
+  const [deleteTargets, setDeleteTargets] = useState(null); // array of messages
+  const [deleteMessages, { isLoading: isDeleting }] = useDeleteMessagesMutation();
 
   const [IamTyping, setIamTyping] = useState(false);
   const [userTyping, setUserTyping] = useState(false);
@@ -114,6 +123,8 @@ const toggleEmojiPicker = () => {
       setMessage("");
       setOldMessages([]);
       setPage(1);
+      setSelectionMode(false);
+      setSelectedIds([]);
       socket.emit(CHAT_LEAVED, { userId: user._id, members });
     };
   }, [chatId]);
@@ -144,6 +155,28 @@ const toggleEmojiPicker = () => {
 
   }, [chatId]
 );
+  // Apply a change to both loaded history and live messages
+  const updateAllMessages = useCallback((updater) => {
+    setMessages(updater);
+    setOldMessages(updater);
+  }, [setOldMessages]);
+
+  const markDeletedForEveryone = useCallback((ids) => {
+    const idSet = new Set(ids.map(String));
+    updateAllMessages((prev) =>
+      prev.map((m) =>
+        idSet.has(String(m._id))
+          ? { ...m, deletedForEveryone: true, content: "", attachments: [] }
+          : m
+      )
+    );
+  }, [updateAllMessages]);
+
+  const messageDeletedListener = useCallback((data) => {
+    if (data.chatId !== chatId) return;
+    markDeletedForEveryone(data.messageIds);
+  }, [chatId, markDeletedForEveryone]);
+
 const alertListener = useCallback((data) => {
   if(data.chatId !== chatId )return;
     const messageForAlert = {
@@ -166,7 +199,8 @@ const alertListener = useCallback((data) => {
    [ALERT]: alertListener,
    [NEW_MESSAGE]: newMessagsListener,
    [START_TYPING]: startTypingListener,
-   [STOP_TYPING]: stopTypingListener 
+   [STOP_TYPING]: stopTypingListener,
+   [MESSAGE_DELETED]: messageDeletedListener,
 
  
   };
@@ -176,26 +210,122 @@ const alertListener = useCallback((data) => {
   useErrors(errors);
   const allMessages = [...oldMessages, ...messages ];
 
+  const exitSelection = () => {
+    setSelectionMode(false);
+    setSelectedIds([]);
+  };
+
+  const toggleSelect = useCallback((msg) => {
+    const id = String(msg._id);
+    setSelectionMode(true);
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  }, []);
+
+  // Leave selection mode when the last message is unselected
+  useEffect(() => {
+    if (selectionMode && selectedIds.length === 0) setSelectionMode(false);
+  }, [selectedIds, selectionMode]);
+
+  const openMessageMenu = useCallback((position, msg) => {
+    setMessageMenu({ position, message: msg });
+  }, []);
+
+  const closeMessageMenu = () => setMessageMenu(null);
+
+  const askDeleteSelected = () => {
+    const targets = allMessages.filter((m) => selectedIds.includes(String(m._id)));
+    if (targets.length) setDeleteTargets(targets);
+  };
+
+  // "Delete for everyone" only if all are mine and not already deleted
+  const canDeleteForEveryone = useMemo(
+    () =>
+      !!deleteTargets?.length &&
+      deleteTargets.every(
+        (m) => m.sender?._id === user._id && !m.deletedForEveryone
+      ),
+    [deleteTargets, user._id]
+  );
+
+  const handleDelete = async (type) => {
+    const messageIds = deleteTargets.map((m) => String(m._id));
+    try {
+      const res = await deleteMessages({ chatId, messageIds, type }).unwrap();
+      if (type === "me") {
+        const idSet = new Set(messageIds);
+        updateAllMessages((prev) => prev.filter((m) => !idSet.has(String(m._id))));
+      } else {
+        markDeletedForEveryone(messageIds);
+      }
+      toast.success(res?.message || "Deleted");
+      setDeleteTargets(null);
+      exitSelection();
+    } catch (error) {
+      toast.error(error?.data?.message || "Could not delete message");
+    }
+  };
+
   return chatDetails.isLoading ? ( <Skeleton /> ) : (
     <Fragment>
+    {selectionMode && (
+      <Stack
+        direction="row"
+        alignItems="center"
+        spacing={1}
+        sx={{
+          flexShrink: 0,
+          px: 1,
+          py: 0.5,
+          bgcolor: "#075E54",
+          color: "white",
+        }}
+      >
+        <Tooltip title="Cancel">
+          <IconButton onClick={exitSelection} sx={{ color: "white" }}>
+            <CloseIcon />
+          </IconButton>
+        </Tooltip>
+        <Typography sx={{ flex: 1 }}>
+          {selectedIds.length} selected
+        </Typography>
+        <Tooltip title="Delete">
+          <span>
+            <IconButton
+              onClick={askDeleteSelected}
+              disabled={selectedIds.length === 0}
+              sx={{ color: "white" }}
+            >
+              <DeleteIcon />
+            </IconButton>
+          </span>
+        </Tooltip>
+      </Stack>
+    )}
     <Stack
       ref ={containerRef}
       boxSizing={"border-box"}
       padding={"1rem"}
       spacing={"1rem"}
       bgcolor={grayColor}
-      height={"90%"}
       sx={{
+        flex: 1,
+        minHeight: 0,
         overflowX:"hidden",
         overflowY: "auto",
       }}
       
       >
 
-       { allMessages.map((i) => (
-              <MessageComponent key ={i._id} 
+       { allMessages.map((i, index) => (
+              <MessageComponent key ={i._id || `alert-${index}`} 
               message ={i} 
               user={user}
+              selectionMode={selectionMode}
+              selected={selectedIds.includes(String(i._id))}
+              onToggleSelect={toggleSelect}
+              onOpenMenu={openMessageMenu}
                />    
 
             )) }
@@ -207,7 +337,8 @@ const alertListener = useCallback((data) => {
     </Stack>
     <form
     style={{
-      height: "10%",
+      flexShrink: 0,
+      position: "relative",
     }}
      onSubmit={submitHandler}
     >
@@ -336,6 +467,41 @@ const alertListener = useCallback((data) => {
 
     </form>
     <FileMenu anchorE1 = {fileMenuAnchor} chatId ={chatId} />
+
+    {/* Per-message menu (arrow button or right-click) */}
+    <Menu
+      open={!!messageMenu}
+      onClose={closeMessageMenu}
+      anchorReference="anchorPosition"
+      anchorPosition={messageMenu?.position}
+    >
+      <MenuItem
+        onClick={() => {
+          toggleSelect(messageMenu.message);
+          closeMessageMenu();
+        }}
+      >
+        Select
+      </MenuItem>
+      <MenuItem
+        onClick={() => {
+          setDeleteTargets([messageMenu.message]);
+          closeMessageMenu();
+        }}
+        sx={{ color: "error.main" }}
+      >
+        Delete
+      </MenuItem>
+    </Menu>
+
+    <DeleteMessagesDialog
+      open={!!deleteTargets}
+      count={deleteTargets?.length || 0}
+      canDeleteForEveryone={canDeleteForEveryone}
+      isLoading={isDeleting}
+      onClose={() => setDeleteTargets(null)}
+      onDelete={handleDelete}
+    />
 
     </Fragment>
   );

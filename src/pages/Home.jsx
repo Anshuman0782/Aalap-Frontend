@@ -43,7 +43,7 @@ const Home = () => {
         backgroundImage: "url('/assets/chat-bg.jpg')",
         backgroundSize: "cover",
         backgroundPosition: "center",
-        height: "90vh",
+        height: "100%",
         display: "flex",
         justifyContent: "center",
         alignItems: "center",

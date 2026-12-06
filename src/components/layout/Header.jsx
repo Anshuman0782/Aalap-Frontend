@@ -22,6 +22,7 @@ import {
 } from "@mui/icons-material";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import { clearToken } from "../../lib/authToken";
 import { server } from "../../constants/config";
 import toast from "react-hot-toast";
 import { useDispatch, useSelector } from "react-redux";
@@ -68,16 +69,18 @@ const Header = () => {
       const { data } = await axios.get(`${server}/api/v1/user/logout`, {
         withCredentials: true,
       });
-      dispatch(userNotExists());
       toast.success(data.message);
     } catch (error) {
-      toast.error(error?.response?.data?.message || "Somthing Went Wrong");
+      // Log out locally even if the server call fails
+    } finally {
+      clearToken();
+      dispatch(userNotExists());
     }
   };
 
   return (
     <>
-      <Box sx={{ flexGrow: 1 }} height={"4rem"}>
+      <Box sx={{ flexShrink: 0 }} height={"4rem"}>
         <AppBar
           position="static"
           sx={{

@@ -10,13 +10,14 @@ import { transformImage } from "../../lib/features";
 
 const Profile = ({ user }) => {
   return (
-    <Stack spacing={"1.5rem"} direction={"column"} alignItems={"center"}>
+    <Stack spacing={"1rem"} direction={"column"} alignItems={"center"}>
       {/* Avatar */}
       <Avatar
         src={transformImage(user?.avatar?.url)}
         sx={{
-          width: 160,
-          height: 160,
+          width: { md: 110, lg: 140 },
+          height: { md: 110, lg: 140 },
+          flexShrink: 0,
           objectFit: "cover",
           border: "4px solid #ffffff",
           boxShadow: "0px 6px 20px rgba(0,0,0,0.25)",
@@ -50,7 +51,7 @@ const ProfileCard = ({ text, Icon, heading }) => (
       display: "flex",
       alignItems: "center",
       gap: "0.8rem",
-      p: "0.8rem 1rem",
+      p: "0.6rem 1rem",
       borderRadius: "12px",
       bgcolor: "rgba(255,255,255,0.05)",
       border: "1px solid rgba(255,255,255,0.1)",

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Header from "./Header";
 import Title from "../shared/Title";
-import { Drawer, Grid, Skeleton } from "@mui/material";
+import { Box, Drawer, Grid, Skeleton } from "@mui/material";
 import ChatList from "../specific/ChatList";
 import { useNavigate, useParams } from "react-router-dom";
 import Profile from "../specific/Profile";
@@ -89,7 +89,14 @@ const AppLayout = () => (WrappedComponent) => {
 
     useSocketEvents(socket, eventHandlers);
     return (
-      <>
+      <Box
+        sx={{
+          height: "100dvh",
+          display: "flex",
+          flexDirection: "column",
+          overflow: "hidden",
+        }}
+      >
         <Title />
         <Header />
         <DeleteChatMenu
@@ -112,14 +119,18 @@ const AppLayout = () => (WrappedComponent) => {
           </Drawer>
         )}
 
-        {/* For 4rem header */}
-        <Grid container height={"calc(100vh - 4rem)"}>
+        {/* Fills the space left under the header; columns scroll on their own */}
+        <Grid
+          container
+          sx={{ flex: 1, minHeight: 0, flexWrap: "nowrap", overflow: "hidden" }}
+        >
           <Grid
             item
             sm={4}
             md={3}
             sx={{
               display: { xs: "none", sm: "block" },
+              overflow: "hidden",
             }}
             height={"100%"}
           >
@@ -136,7 +147,15 @@ const AppLayout = () => (WrappedComponent) => {
             )}
           </Grid>
 
-          <Grid item xs={12} sm={8} md={5} lg={6} height={"100%"}>
+          <Grid
+            item
+            xs={12}
+            sm={8}
+            md={5}
+            lg={6}
+            height={"100%"}
+            sx={{ display: "flex", flexDirection: "column", overflow: "hidden" }}
+          >
             <WrappedComponent {...props} chatId={chatId} user={user} />
           </Grid>
 
@@ -147,14 +166,15 @@ const AppLayout = () => (WrappedComponent) => {
             height={"100%"}
             sx={{
               display: { xs: "none", md: "block" },
-              padding: "2rem",
+              padding: "1.5rem 1rem",
               bgcolor: "rgba(0,0,0,0.85)",
+              overflowY: "auto",
             }}
           >
             <Profile user={user} />
           </Grid>
         </Grid>
-      </>
+      </Box>
     );
   };
 };

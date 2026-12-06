@@ -1,10 +1,17 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import { server } from "../../constants/config";
+import { getToken } from "../../lib/authToken";
 
 const api =createApi({
     reducerPath: "api",
     baseQuery: fetchBaseQuery({
-        baseUrl: `${server}/api/v1/`
+        baseUrl: `${server}/api/v1/`,
+        credentials: "include",
+        prepareHeaders: (headers) => {
+            const token = getToken();
+            if (token) headers.set("Authorization", `Bearer ${token}`);
+            return headers;
+        },
     }),
     tagTypes: ["Chat", "User", "Message"],
 
@@ -164,6 +171,15 @@ const api =createApi({
         }),
 
 
+    deleteMessages: builder.mutation({
+      query: ({ chatId, messageIds, type }) => ({
+        url: `chat/message/delete`,
+        method: "PUT",
+        credentials: "include",
+        body: { chatId, messageIds, type },
+      }),
+    }),
+
     leaveGroup: builder.mutation({
       query: (chatId) => ({
         url: `chat/leave/${chatId}`,
@@ -196,5 +212,6 @@ export const {
     useAddGroupMembersMutation,
     useDeleteChatMutation,
     useLeaveGroupMutation,
+    useDeleteMessagesMutation,
     
  } = api;

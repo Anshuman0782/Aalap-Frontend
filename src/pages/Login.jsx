@@ -12,6 +12,7 @@ import {
   Box,
 } from "@mui/material";
 import axios from "axios";
+import { setToken } from "../lib/authToken";
 import React, { useState } from "react";
 import toast from "react-hot-toast";
 import { useDispatch } from "react-redux";
@@ -53,6 +54,7 @@ const Login = () => {
         },
         config
       );
+      setToken(data.token);
       dispatch(userExists(data.user));
       toast.success(data.message, { id: toastId });
     } catch (error) {
@@ -87,6 +89,7 @@ const Login = () => {
         formData,
         config
       );
+      setToken(data.token);
       dispatch(userExists(data.user));
       toast.success(data.message, { id: toastId });
     } catch (error) {
