@@ -16,6 +16,7 @@ const Chat = lazy(() => import("./pages/Chat"));
 const Groups = lazy(() => import("./pages/Groups"));
 const Entertainment = lazy(() => import("./pages/Entertainment"));
 const TicTacToePage = lazy(() => import("./pages/TicTacToePage"));
+const FourInARowPage = lazy(() => import("./pages/FourInARowPage"));
 const Memegenerator = lazy(() => import('./pages/Memegenerator'));
 
 
@@ -64,6 +65,7 @@ const App = () => {
             <Route path="/entertainment" element={<Entertainment/>} />
             <Route path="/memes" element={<Memegenerator />} />
             <Route path="/games/tic-tac-toe" element={<TicTacToePage />} />
+            <Route path="/games/four-in-a-row" element={<FourInARowPage />} />
           </Route>
 
           <Route

@@ -31,30 +31,28 @@
 
 import { io } from "socket.io-client";
 
-let chatSocket;
-let tttSocket;
+// Server URL without a trailing slash. A trailing "/" would turn
+// "/tictactoe" into "//tictactoe", which the server rejects as an
+// invalid namespace (the page then stays on "Connecting…" forever).
+export const getServerBase = () =>
+  (import.meta.env?.VITE_SERVER || window.location.origin)
+    .trim()
+    .replace(/\/+$/, "");
 
-// 🔹 Chat socket (default namespace)
-export const getChatSocket = () => {
-  if (!chatSocket) {
-    const base = import.meta.env?.VITE_SERVER || window.location.origin;
-    chatSocket = io(base, {
+const gameSockets = {};
+
+// One shared socket per game namespace, e.g. "/tictactoe"
+export const getGameSocket = (namespace) => {
+  if (!gameSockets[namespace]) {
+    gameSockets[namespace] = io(`${getServerBase()}${namespace}`, {
       withCredentials: true,
-      transports: ["websocket"],
+      // Polling first, then upgrade: works behind more proxies/networks
+      transports: ["polling", "websocket"],
+      reconnectionDelayMax: 5000,
     });
   }
-  return chatSocket;
+  return gameSockets[namespace];
 };
 
-// 🔹 TicTacToe socket (namespace /tictactoe)
-export const getTttSocket = () => {
-  if (!tttSocket) {
-    const base = import.meta.env?.VITE_SERVER || window.location.origin;
-    console.log("Connecting to TicTacToe at:", `${base}/tictactoe`);
-    tttSocket = io(`${base}/tictactoe`, {
-      withCredentials: true,
-      transports: ["websocket"],
-    });
-  }
-  return tttSocket;
-};
+export const getTttSocket = () => getGameSocket("/tictactoe");
+export const getFourInARowSocket = () => getGameSocket("/fourinarow");

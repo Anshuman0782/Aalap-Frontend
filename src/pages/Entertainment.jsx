@@ -9,6 +9,7 @@ import gameImg from "../assets/tic tac toe.jpg";
 import cricketImg from "../assets/Music.jpg";
 import FileImg from "../assets/File.jpg";
 import WeatherImg from "../assets/Weather.jpg"
+import fourInARowImg from "../assets/four-in-a-row.svg";
 
 const entertainmentOptions = [
   {
@@ -22,6 +23,12 @@ const entertainmentOptions = [
     description: "Play the classic two-player game and test your strategy.",
     image: gameImg,
     path: "/games/tic-tac-toe",
+  },
+  {
+    title: "Four in a Row",
+    description: "Drop discs and line up four before your friend does. Play online in real time.",
+    image: fourInARowImg,
+    path: "/games/four-in-a-row",
   },
   {
     title: "Code to Music",

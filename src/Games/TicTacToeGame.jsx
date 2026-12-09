@@ -21,6 +21,7 @@ const TicTacToeGame = () => {
 
   const [socket, setSocket] = useState(null);
   const [connected, setConnected] = useState(false);
+  const [connectError, setConnectError] = useState(null);
 
   const [playerName, setPlayerName] = useState("");
   const [opponentName, setOpponentName] = useState(null);
@@ -97,8 +98,24 @@ const TicTacToeGame = () => {
     const s = getTttSocket();
     setSocket(s);
 
+    // The socket is shared, so it may already be connected when this page
+    // opens again; in that case "connect" will not fire a second time.
+    setConnected(s.connected);
+    if (!s.connected) s.connect();
+
     s.on("connect", () => {
       setConnected(true);
+      setConnectError(null);
+    });
+
+    s.on("connect_error", (err) => {
+      setConnectError(err?.message || "Unable to reach game server");
+    });
+
+    s.on("disconnect", () => {
+      setConnected(false);
+      // An unfinished match cannot continue after a dropped connection
+      setMode("menu");
     });
 
     s.on("OpponentNotFound", () => {
@@ -191,6 +208,8 @@ const TicTacToeGame = () => {
 
     return () => {
       s.off("connect");
+      s.off("connect_error");
+      s.off("disconnect");
       s.off("OpponentNotFound");
       s.off("OpponentFound");
       s.off("roomCreated");
@@ -268,6 +287,12 @@ const TicTacToeGame = () => {
     return (
       <div className="main-div">
         <div>Connecting to game server…</div>
+        {connectError && (
+          <div style={{ marginTop: 8, opacity: 0.75, fontSize: 14 }}>
+            Still trying ({connectError}). The server may be waking up, this can
+            take up to a minute.
+          </div>
+        )}
       </div>
     );
   }
