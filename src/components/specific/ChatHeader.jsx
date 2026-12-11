@@ -1,12 +1,19 @@
-import { ArrowBack as ArrowBackIcon } from "@mui/icons-material";
+import {
+  ArrowBack as ArrowBackIcon,
+  Call as CallIcon,
+  Videocam as VideocamIcon,
+} from "@mui/icons-material";
 import {
   Avatar,
   AvatarGroup,
   Box,
   IconButton,
   Stack,
+  Tooltip,
   Typography,
 } from "@mui/material";
+import toast from "react-hot-toast";
+import { useCall } from "../../context/CallContext";
 import { keyframes } from "@emotion/react";
 import React, { memo } from "react";
 import { useNavigate } from "react-router-dom";
@@ -23,6 +30,7 @@ const ONLINE = "#4ade80";
 // Top bar of an open chat: avatar, name and live status.
 const ChatHeader = ({ chat, onlineUsers = [], isTyping = false }) => {
   const navigate = useNavigate();
+  const callApi = useCall();
 
   if (!chat) return null;
 
@@ -39,6 +47,22 @@ const ChatHeader = ({ chat, onlineUsers = [], isTyping = false }) => {
   else status = isOnline ? "online" : "offline";
 
   const statusColor = isTyping || isOnline ? ONLINE : "rgba(255,255,255,0.6)";
+
+  const startCall = (type) => {
+    if (!isOnline) return toast.error(`${name} is offline right now`);
+    callApi?.startCall(
+      { _id: String(members[0]), name, avatar: avatar[0] },
+      type,
+      chat._id
+    );
+  };
+
+  const callButtonSx = {
+    color: "white",
+    bgcolor: "rgba(255,255,255,0.08)",
+    "&:hover": { bgcolor: "rgba(255,255,255,0.18)" },
+    "&.Mui-disabled": { color: "rgba(255,255,255,0.3)" },
+  };
 
   return (
     <Stack
@@ -131,6 +155,36 @@ const ChatHeader = ({ chat, onlineUsers = [], isTyping = false }) => {
           {status}
         </Typography>
       </Stack>
+
+      {/* Calls: one-to-one chats only */}
+      {!groupChat && callApi && (
+        <Stack direction="row" spacing={1}>
+          <Tooltip title="Voice call">
+            <span>
+              <IconButton
+                onClick={() => startCall("audio")}
+                disabled={callApi.inCall}
+                sx={callButtonSx}
+                aria-label="Voice call"
+              >
+                <CallIcon />
+              </IconButton>
+            </span>
+          </Tooltip>
+          <Tooltip title="Video call">
+            <span>
+              <IconButton
+                onClick={() => startCall("video")}
+                disabled={callApi.inCall}
+                sx={callButtonSx}
+                aria-label="Video call"
+              >
+                <VideocamIcon />
+              </IconButton>
+            </span>
+          </Tooltip>
+        </Stack>
+      )}
     </Stack>
   );
 };
