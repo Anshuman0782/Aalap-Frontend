@@ -20,6 +20,7 @@ import {
   Search as SearchIcon,
   Group as GropIcon,
   Logout as LogoutIcon,
+  InstallMobile as InstallIcon,
   Notifications as NotificationsIcon,
   SportsEsports as GamesIcon,
   Home as HomeIcon,
@@ -28,6 +29,8 @@ import {
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { clearToken } from "../../lib/authToken";
+import useInstallApp from "../../hooks/useInstallApp";
+import InstallAppDialog from "../dialogs/InstallAppDialog";
 import { server } from "../../constants/config";
 import toast from "react-hot-toast";
 import { useDispatch, useSelector } from "react-redux";
@@ -54,6 +57,12 @@ const Header = () => {
   const { notificationCount } = useSelector((state) => state.chat);
 
   const [moreAnchor, setMoreAnchor] = useState(null);
+  const [installHelp, setInstallHelp] = useState(false);
+  const installApp = useInstallApp();
+  const installHandler = async () => {
+    if (installApp.canInstall) await installApp.install();
+    else setInstallHelp(true);
+  };
   const closeMore = () => setMoreAnchor(null);
   const openSearch = () => dispatch(setIsSearch(true));
 
@@ -127,6 +136,9 @@ const Header = () => {
                   { label: "Entertainment", icon: <GamesIcon />, action: navigateToEntertainment },
                   { label: "New Group", icon: <AddIcon />, action: openNewGroup },
                   { label: "Manage Groups", icon: <GropIcon />, action: navigateToGroup },
+                  ...(installApp.available
+                    ? [{ label: "Install app", icon: <InstallIcon />, action: installHandler }]
+                    : []),
                   { label: "Logout", icon: <LogoutIcon />, action: logoutHandler },
                 ].map(({ label, icon, action }) => (
                   <MenuItem
@@ -156,11 +168,15 @@ const Header = () => {
                 onClick={openNotification}
                 value={notificationCount}
               />
+              {installApp.available && (
+                <IconBtn title={"Install app"} icon={<InstallIcon />} onClick={installHandler} />
+              )}
               <IconBtn title={"Logout"} icon={<LogoutIcon />} onClick={logoutHandler} />
             </Box>
           </Toolbar>
         </AppBar>
       </Box>
+      <InstallAppDialog open={installHelp} onClose={() => setInstallHelp(false)} ios={installApp.needsManual} />
       {isSearch && (
         <Suspense fallback={<Backdrop open />}>
           <SearchDialog />

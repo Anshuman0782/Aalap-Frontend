@@ -1,6 +1,9 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import "./lib/authToken.js";
+import { initPWA } from "./lib/pwa.js";
+
+initPWA();
 import App from "./App.jsx";
 import {CssBaseline} from "@mui/material";
 import {HelmetProvider} from "react-helmet-async";

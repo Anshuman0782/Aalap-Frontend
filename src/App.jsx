@@ -7,6 +7,7 @@ import { server } from "./constants/config";
 import { useDispatch, useSelector } from "react-redux";
 import { userExists, userNotExists } from "./redux/reducers/auth";
 import { Toaster } from "react-hot-toast";
+import InstallPrompt from "./components/shared/InstallPrompt";
 import { SocketProvider } from "./socket";
 import { CallProvider } from "./context/CallContext";
 import { clearToken } from "./lib/authToken";
@@ -91,6 +92,7 @@ const App = () => {
       </Suspense>
 
       <Toaster position="bottom-center" />
+      <InstallPrompt />
     </BrowserRouter>
   );
 };
