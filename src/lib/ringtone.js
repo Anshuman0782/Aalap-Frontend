@@ -5,6 +5,7 @@
 let ctx = null;
 let timer = null;
 let activeNodes = [];
+let vibrating = false;
 
 const getCtx = () => {
   if (!ctx) {
@@ -47,7 +48,7 @@ export const playRingtone = (kind = "incoming") => {
       ? () => {
           beep([880, 660], 0.4, 0.18);
           setTimeout(() => beep([880, 660], 0.4, 0.18), 550);
-          if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
+          if (navigator.vibrate) vibrating = navigator.vibrate([400, 150, 400]) || vibrating;
         }
       : () => beep([440, 480], 1.2, 0.08);
 
@@ -66,5 +67,6 @@ export const stopRingtone = () => {
     }
   });
   activeNodes = [];
-  if (navigator.vibrate) navigator.vibrate(0);
+  if (vibrating && navigator.vibrate) navigator.vibrate(0);
+  vibrating = false;
 };

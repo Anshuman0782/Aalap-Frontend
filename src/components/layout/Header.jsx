@@ -4,6 +4,10 @@ import {
   Badge,
   Box,
   IconButton,
+  ListItemIcon,
+  ListItemText,
+  Menu,
+  MenuItem,
   Toolbar,
   Tooltip,
   Typography,
@@ -19,6 +23,7 @@ import {
   Notifications as NotificationsIcon,
   SportsEsports as GamesIcon,
   Home as HomeIcon,
+  MoreVert as MoreIcon,
 } from "@mui/icons-material";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -48,7 +53,8 @@ const Header = () => {
   );
   const { notificationCount } = useSelector((state) => state.chat);
 
-  const handleMobile = () => dispatch(setIsMobile(true));
+  const [moreAnchor, setMoreAnchor] = useState(null);
+  const closeMore = () => setMoreAnchor(null);
   const openSearch = () => dispatch(setIsSearch(true));
 
   const openNewGroup = () => {
@@ -87,73 +93,70 @@ const Header = () => {
             bgcolor: orange,
           }}
         >
-          <Toolbar>
+          <Toolbar sx={{ minHeight: "4rem !important", px: { xs: 1.5, sm: 3 } }}>
             <Typography
               variant="h6"
-              sx={{
-                display: { xs: "none", sm: "block" },
-              }}
+              onClick={navigateToHome}
+              sx={{ fontWeight: 700, letterSpacing: 0.5, cursor: "pointer", userSelect: "none" }}
             >
               Aalap
             </Typography>
 
-            <Box
-              sx={{
-                display: { xs: "block", sm: "none" },
-              }}
-            >
-              <IconButton color="inherit" onClick={handleMobile}>
-                <MenuIcon />
-              </IconButton>
+            <Box sx={{ flexGrow: 1 }} />
+
+            {/* Phones: key actions + overflow menu */}
+            <Box sx={{ display: { xs: "flex", md: "none" }, alignItems: "center" }}>
+              <IconBtn title="Search" icon={<SearchIcon />} onClick={openSearch} />
+              <IconBtn
+                title="Notifications"
+                icon={<NotificationsIcon />}
+                onClick={openNotification}
+                value={notificationCount}
+              />
+              <IconBtn title="More" icon={<MoreIcon />} onClick={(e) => setMoreAnchor(e.currentTarget)} />
+              <Menu
+                anchorEl={moreAnchor}
+                open={!!moreAnchor}
+                onClose={closeMore}
+                anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+                transformOrigin={{ vertical: "top", horizontal: "right" }}
+                PaperProps={{ sx: { minWidth: 200, borderRadius: 2 } }}
+              >
+                {[
+                  { label: "Chats", icon: <HomeIcon />, action: navigateToHome },
+                  { label: "Entertainment", icon: <GamesIcon />, action: navigateToEntertainment },
+                  { label: "New Group", icon: <AddIcon />, action: openNewGroup },
+                  { label: "Manage Groups", icon: <GropIcon />, action: navigateToGroup },
+                  { label: "Logout", icon: <LogoutIcon />, action: logoutHandler },
+                ].map(({ label, icon, action }) => (
+                  <MenuItem
+                    key={label}
+                    onClick={() => {
+                      closeMore();
+                      action();
+                    }}
+                  >
+                    <ListItemIcon>{icon}</ListItemIcon>
+                    <ListItemText>{label}</ListItemText>
+                  </MenuItem>
+                ))}
+              </Menu>
             </Box>
-            <Box
-              sx={{
-                flexGrow: 1,
-              }}
-            />
-            <Box>
-              <IconBtn
-                title={"Home"}
-                icon={<HomeIcon />}
-                onClick={navigateToHome}
-              />
 
-              <IconBtn
-                title={"Search"}
-                icon={<SearchIcon />}
-                onClick={openSearch}
-              />
-
-              <IconBtn
-                title={"Entertainment"}
-                icon={<GamesIcon />}
-                onClick={navigateToEntertainment}
-              />
-
-              <IconBtn
-                title={"New Group"}
-                icon={<AddIcon />}
-                onClick={openNewGroup}
-              />
-
-              <IconBtn
-                title={"Manage Group"}
-                icon={<GropIcon />}
-                onClick={navigateToGroup}
-              />
-
+            {/* Tablets / desktops: all actions */}
+            <Box sx={{ display: { xs: "none", md: "flex" }, alignItems: "center" }}>
+              <IconBtn title={"Home"} icon={<HomeIcon />} onClick={navigateToHome} />
+              <IconBtn title={"Search"} icon={<SearchIcon />} onClick={openSearch} />
+              <IconBtn title={"Entertainment"} icon={<GamesIcon />} onClick={navigateToEntertainment} />
+              <IconBtn title={"New Group"} icon={<AddIcon />} onClick={openNewGroup} />
+              <IconBtn title={"Manage Group"} icon={<GropIcon />} onClick={navigateToGroup} />
               <IconBtn
                 title={"Notifications"}
                 icon={<NotificationsIcon />}
                 onClick={openNotification}
                 value={notificationCount}
               />
-
-              <IconBtn
-                title={"Logout"}
-                icon={<LogoutIcon />}
-                onClick={logoutHandler}
-              />
+              <IconBtn title={"Logout"} icon={<LogoutIcon />} onClick={logoutHandler} />
             </Box>
           </Toolbar>
         </AppBar>
@@ -180,7 +183,7 @@ const Header = () => {
 const IconBtn = ({ title, icon, onClick, value }) => {
   return (
     <Tooltip title={title}>
-      <IconButton color="inherit" size="large" onClick={onClick}>
+      <IconButton color="inherit" size="large" onClick={onClick} sx={{ p: { xs: 1, sm: 1.5 } }}>
         {value ? (
           <Badge badgeContent={value} color="error">
             {icon}{" "}

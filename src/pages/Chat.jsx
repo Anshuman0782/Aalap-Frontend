@@ -395,14 +395,23 @@ const alertListener = useCallback((data) => {
   <Box
     sx={{
       position: "absolute",
-      bottom: "60px", // adjust depending on layout
-      left: "10px",
+      bottom: "calc(100% + 8px)",
+      left: { xs: 8, sm: 10 },
+      right: { xs: 8, sm: "auto" },
       zIndex: 10,
       boxShadow: "0px 4px 12px rgba(0,0,0,0.15)",
       borderRadius: "12px",
+      overflow: "hidden",
     }}
   >
-    <EmojiPicker onEmojiClick={handleEmojiClick} />
+    <EmojiPicker
+      onEmojiClick={handleEmojiClick}
+      width="100%"
+      height={380}
+      lazyLoadEmojis
+      previewConfig={{ showPreview: false }}
+      style={{ minWidth: "min(350px, calc(100vw - 16px))" }}
+    />
   </Box>
 )}
 

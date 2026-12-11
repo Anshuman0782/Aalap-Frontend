@@ -254,28 +254,78 @@ export const CallProvider = ({ children }) => {
     sendSignal({ type: "media-state", audio, video: track.enabled });
   }, [sendSignal]);
 
-  // Switch between front and back camera (phones)
+  // Switch between front and back camera (phones).
+  // Many phones can open only one camera at a time, so the current camera
+  // is released first. We try facingMode, then fall back to cycling through
+  // the device's cameras by id.
+  const videoDeviceIdx = useRef(0);
   const flipCamera = useCallback(async () => {
     const stream = localRef.current;
     const oldTrack = stream?.getVideoTracks()[0];
     if (!oldTrack) return;
+    const wasEnabled = oldTrack.enabled;
     const nextFacing = facingMode === "user" ? "environment" : "user";
+    const oldDeviceId = oldTrack.getSettings?.().deviceId;
+
+    oldTrack.stop();
+    stream.removeTrack(oldTrack);
+
+    const tryGet = (video) =>
+      navigator.mediaDevices.getUserMedia({ video, audio: false }).then((s) => s.getVideoTracks()[0]);
+
+    let newTrack = null;
     try {
-      const fresh = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { exact: nextFacing } },
-      });
-      const newTrack = fresh.getVideoTracks()[0];
-      newTrack.enabled = oldTrack.enabled;
-      const sender = pcRef.current?.getSenders().find((s) => s.track?.kind === "video");
-      await sender?.replaceTrack(newTrack);
-      stream.removeTrack(oldTrack);
-      oldTrack.stop();
-      stream.addTrack(newTrack);
-      setLocalStream(new MediaStream(stream.getTracks()));
-      setFacingMode(nextFacing);
+      newTrack = await tryGet({ facingMode: { ideal: nextFacing } });
+      // Some browsers ignore facingMode and return the same camera
+      if (newTrack.getSettings?.().deviceId === oldDeviceId) {
+        newTrack.stop();
+        newTrack = null;
+      }
     } catch (e) {
-      toast.error("Couldn't switch camera");
+      newTrack = null;
     }
+
+    if (!newTrack) {
+      try {
+        const cams = (await navigator.mediaDevices.enumerateDevices()).filter(
+          (d) => d.kind === "videoinput"
+        );
+        const others = cams.filter((c) => c.deviceId && c.deviceId !== oldDeviceId);
+        if (others.length) {
+          videoDeviceIdx.current = (videoDeviceIdx.current + 1) % others.length;
+          newTrack = await tryGet({ deviceId: { exact: others[videoDeviceIdx.current].deviceId } });
+        }
+      } catch (e) {
+        newTrack = null;
+      }
+    }
+
+    if (!newTrack) {
+      // Couldn't switch: restore the previous camera so video keeps working
+      try {
+        newTrack = await tryGet(oldDeviceId ? { deviceId: { exact: oldDeviceId } } : true);
+      } catch (e) {
+        toast.error("Camera is unavailable");
+        return;
+      }
+      toast.error("Couldn't switch camera on this device");
+    } else {
+      const settingsFacing = newTrack.getSettings?.().facingMode;
+      setFacingMode(settingsFacing || nextFacing);
+    }
+
+    newTrack.enabled = wasEnabled;
+    stream.addTrack(newTrack);
+    // The sender still holds the stopped track, so it is found by kind
+    const videoSender =
+      pcRef.current?.getSenders().find((sd) => sd.track?.kind === "video") ||
+      pcRef.current?.getTransceivers?.().find((t) => t.receiver.track?.kind === "video")?.sender;
+    try {
+      await videoSender?.replaceTrack(newTrack);
+    } catch (e) {
+      console.error("replaceTrack failed", e);
+    }
+    setLocalStream(new MediaStream(stream.getTracks()));
   }, [facingMode]);
 
   // ---------- socket events ----------
@@ -403,6 +453,7 @@ export const CallProvider = ({ children }) => {
           onToggleMic={toggleMic}
           onToggleCam={toggleCam}
           onFlipCamera={flipCamera}
+          facingMode={facingMode}
         />
       )}
     </CallContext.Provider>

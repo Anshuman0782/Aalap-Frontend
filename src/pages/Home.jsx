@@ -36,15 +36,20 @@ const blink = keyframes`
   50% { border-color: transparent; }
 `;
 
-const Home = () => {
+const Home = ({ chatList }) => {
   return (
+    <>
+    {/* Phones: WhatsApp-style chat list as the home screen */}
+    <Box sx={{ display: { xs: "block", sm: "none" }, height: "100%" }}>
+      {chatList}
+    </Box>
     <Box
+      display={{ xs: "none", sm: "flex" }}
       sx={{
         backgroundImage: "url('/assets/chat-bg.jpg')",
         backgroundSize: "cover",
         backgroundPosition: "center",
         height: "100%",
-        display: "flex",
         justifyContent: "center",
         alignItems: "center",
         position: "relative",
@@ -177,6 +182,7 @@ const Home = () => {
       
       </Container>
     </Box>
+    </>
   );
 };
 

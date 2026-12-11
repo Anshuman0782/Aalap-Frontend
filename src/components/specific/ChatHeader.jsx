@@ -15,7 +15,8 @@ import {
 import toast from "react-hot-toast";
 import { useCall } from "../../context/CallContext";
 import { keyframes } from "@emotion/react";
-import React, { memo } from "react";
+import React, { memo, useState } from "react";
+import ChatInfoDrawer from "./ChatInfoDrawer";
 import { useNavigate } from "react-router-dom";
 import { transformImage } from "../../lib/features";
 
@@ -31,6 +32,7 @@ const ONLINE = "#4ade80";
 const ChatHeader = ({ chat, onlineUsers = [], isTyping = false }) => {
   const navigate = useNavigate();
   const callApi = useCall();
+  const [infoOpen, setInfoOpen] = useState(false);
 
   if (!chat) return null;
 
@@ -49,6 +51,7 @@ const ChatHeader = ({ chat, onlineUsers = [], isTyping = false }) => {
   const statusColor = isTyping || isOnline ? ONLINE : "rgba(255,255,255,0.6)";
 
   const startCall = (type) => {
+    setInfoOpen(false);
     if (!isOnline) return toast.error(`${name} is offline right now`);
     callApi?.startCall(
       { _id: String(members[0]), name, avatar: avatar[0] },
@@ -90,70 +93,90 @@ const ChatHeader = ({ chat, onlineUsers = [], isTyping = false }) => {
         <ArrowBackIcon />
       </IconButton>
 
+      <Stack
+        direction="row"
+        alignItems="center"
+        spacing={1.5}
+        role="button"
+        tabIndex={0}
+        aria-label={`Open ${name} details`}
+        onClick={() => setInfoOpen(true)}
+        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setInfoOpen(true)}
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          cursor: "pointer",
+          borderRadius: "12px",
+          py: 0.25,
+          pr: 1,
+          "&:hover": { bgcolor: "rgba(255,255,255,0.05)" },
+        }}
+      >
       {groupChat ? (
-        <AvatarGroup
-          max={3}
-          sx={{
-            "& .MuiAvatar-root": {
-              width: 40,
-              height: 40,
-              borderColor: "#2c2c54",
-            },
-          }}
-        >
-          {avatar.map((src, i) => (
-            <Avatar key={i} src={transformImage(src)} alt={name} />
-          ))}
-        </AvatarGroup>
-      ) : (
-        <Box sx={{ position: "relative", flexShrink: 0 }}>
-          <Avatar
-            src={transformImage(avatar[0])}
-            alt={name}
+          <AvatarGroup
+            max={3}
             sx={{
-              width: 46,
-              height: 46,
-              border: "2px solid",
-              borderColor: isOnline ? ONLINE : "rgba(255,255,255,0.25)",
-              transition: "border-color 0.3s",
+              "& .MuiAvatar-root": {
+                width: 40,
+                height: 40,
+                borderColor: "#2c2c54",
+              },
             }}
-          />
-          {isOnline && (
-            <Box
+          >
+            {avatar.map((src, i) => (
+              <Avatar key={i} src={transformImage(src)} alt={name} />
+            ))}
+          </AvatarGroup>
+        ) : (
+          <Box sx={{ position: "relative", flexShrink: 0 }}>
+            <Avatar
+              src={transformImage(avatar[0])}
+              alt={name}
               sx={{
-                position: "absolute",
-                right: 1,
-                bottom: 1,
-                width: 12,
-                height: 12,
-                borderRadius: "50%",
-                bgcolor: ONLINE,
-                border: "2px solid #2c2c54",
-                animation: `${pulse} 2s infinite`,
+                width: 46,
+                height: 46,
+                border: "2px solid",
+                borderColor: isOnline ? ONLINE : "rgba(255,255,255,0.25)",
+                transition: "border-color 0.3s",
               }}
             />
-          )}
-        </Box>
-      )}
+            {isOnline && (
+              <Box
+                sx={{
+                  position: "absolute",
+                  right: 1,
+                  bottom: 1,
+                  width: 12,
+                  height: 12,
+                  borderRadius: "50%",
+                  bgcolor: ONLINE,
+                  border: "2px solid #2c2c54",
+                  animation: `${pulse} 2s infinite`,
+                }}
+              />
+            )}
+          </Box>
+        )}
 
-      <Stack sx={{ minWidth: 0, flex: 1 }}>
-        <Typography
-          noWrap
-          sx={{ fontWeight: 600, fontSize: "1.05rem", letterSpacing: 0.2 }}
-        >
-          {name}
-        </Typography>
-        <Typography
-          variant="caption"
-          noWrap
-          sx={{
-            color: statusColor,
-            fontStyle: isTyping ? "italic" : "normal",
-            transition: "color 0.3s",
-          }}
-        >
-          {status}
-        </Typography>
+        <Stack sx={{ minWidth: 0, flex: 1 }}>
+          <Typography
+            noWrap
+            sx={{ fontWeight: 600, fontSize: "1.05rem", letterSpacing: 0.2 }}
+          >
+            {name}
+          </Typography>
+          <Typography
+            variant="caption"
+            noWrap
+            sx={{
+              color: statusColor,
+              fontStyle: isTyping ? "italic" : "normal",
+              transition: "color 0.3s",
+            }}
+          >
+            {status}
+          </Typography>
+        </Stack>
       </Stack>
 
       {/* Calls: one-to-one chats only */}
@@ -185,6 +208,14 @@ const ChatHeader = ({ chat, onlineUsers = [], isTyping = false }) => {
           </Tooltip>
         </Stack>
       )}
+      <ChatInfoDrawer
+        open={infoOpen}
+        onClose={() => setInfoOpen(false)}
+        chatId={chat._id}
+        isOnline={isOnline}
+        onCall={callApi ? startCall : null}
+        callDisabled={!!callApi?.inCall}
+      />
     </Stack>
   );
 };

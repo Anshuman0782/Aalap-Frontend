@@ -59,12 +59,21 @@ const AppLayout = () => (WrappedComponent) => {
     };
     const handleMobileClose = () => dispatch(setIsMobile(false));
 
+    // Refresh last-message previews and order, at most every 800ms
+    const previewTimer = useRef(null);
+    const refreshPreviews = useCallback(() => {
+      clearTimeout(previewTimer.current);
+      previewTimer.current = setTimeout(() => refetch(), 800);
+    }, [refetch]);
+    useEffect(() => () => clearTimeout(previewTimer.current), []);
+
     const newMessageAlertListener = useCallback(
       (data) => {
+        refreshPreviews();
         if (data.chatId === chatId) return;
         dispatch(setNewMessagesAlert(data));
       },
-      [chatId]
+      [chatId, refreshPreviews]
     );
     const newRequestListener = useCallback(() => {
       dispatch(incrementNotification());
@@ -109,20 +118,6 @@ const AppLayout = () => (WrappedComponent) => {
           deleteMenuAnchor={deleteMenuAnchor}
         />
 
-        {isLoading ? (
-          <Skeleton />
-        ) : (
-          <Drawer open={isMobile} onClose={handleMobileClose}>
-            <ChatList
-              w="70vw"
-              chats={data?.chats}
-              chatId={chatId}
-              handleDeleteChat={handleDeleteChat}
-              newMessagesAlert={newMessagesAlert}
-              onlineUsers={onlineUsers}
-            />
-          </Drawer>
-        )}
 
         {/* Fills the space left under the header; columns scroll on their own */}
         <Grid
@@ -147,7 +142,7 @@ const AppLayout = () => (WrappedComponent) => {
                 chatId={chatId}
                 handleDeleteChat={handleDeleteChat}
                 newMessagesAlert={newMessagesAlert}
-                onlineUsers={onlineUsers}
+                currentUserId={user?._id}
               />
             )}
           </Grid>
@@ -167,6 +162,20 @@ const AppLayout = () => (WrappedComponent) => {
               user={user}
               chats={data?.chats}
               onlineUsers={onlineUsers}
+              // Phones show the chat list as the home screen (like WhatsApp)
+              chatList={
+                isLoading ? (
+                  <Skeleton variant="rectangular" height="100%" />
+                ) : (
+                  <ChatList
+                    chats={data?.chats}
+                    chatId={chatId}
+                    handleDeleteChat={handleDeleteChat}
+                    newMessagesAlert={newMessagesAlert}
+                    currentUserId={user?._id}
+                  />
+                )
+              }
             />
           </Grid>
 

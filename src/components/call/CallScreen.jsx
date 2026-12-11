@@ -125,7 +125,10 @@ const CallScreen = ({
   onToggleMic,
   onToggleCam,
   onFlipCamera,
+  facingMode = "user",
 }) => {
+  // Mirror only the front camera, like a real mirror
+  const mirror = facingMode === "environment" ? "none" : "scaleX(-1)";
   const { type, peer, direction, status } = call;
   const isVideo = type === "video";
 
@@ -206,7 +209,7 @@ const CallScreen = ({
             autoPlay
             playsInline
             muted
-            style={{ width: "100%", height: "100%", objectFit: "cover", transform: "scaleX(-1)" }}
+            style={{ width: "100%", height: "100%", objectFit: "cover", transform: mirror }}
           />
         </Box>
       )}
@@ -287,7 +290,7 @@ const CallScreen = ({
               width: "100%",
               height: "100%",
               objectFit: "cover",
-              transform: "scaleX(-1)",
+              transform: mirror,
               display: camOn ? "block" : "none",
             }}
           />

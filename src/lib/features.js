@@ -1,16 +1,12 @@
 import moment from "moment";
 
 const fileFormat = (url="") => {
-    const fileExt = url.split('.').pop();
-    if(fileExt === "mp4" || fileExt === "webm" || fileExt === "ogg")
+    const fileExt = url.split('?')[0].split('.').pop().toLowerCase();
+    if(["mp4", "webm", "ogg", "mov"].includes(fileExt))
         return "video";
-    if(fileExt === "mp3" || fileExt === "wav" )
+    if(["mp3", "wav", "m4a", "aac", "oga"].includes(fileExt))
         return "audio";
-    if(fileExt === "png" || 
-        fileExt === "jpg" ||
-        fileExt === "jpeg" ||
-        fileExt === "gif"
-    )
+    if(["png", "jpg", "jpeg", "gif", "webp", "avif", "bmp", "svg"].includes(fileExt))
         return "image";
 
         return "file";

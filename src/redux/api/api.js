@@ -171,6 +171,11 @@ const api =createApi({
         }),
 
 
+    chatInfo: builder.query({
+      query: (chatId) => ({ url: `chat/${chatId}/info`, credentials: "include" }),
+      keepUnusedDataFor: 30,
+    }),
+
     deleteMessages: builder.mutation({
       query: ({ chatId, messageIds, type }) => ({
         url: `chat/message/delete`,
@@ -213,5 +218,6 @@ export const {
     useDeleteChatMutation,
     useLeaveGroupMutation,
     useDeleteMessagesMutation,
+    useChatInfoQuery,
     
  } = api;
