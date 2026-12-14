@@ -1,3 +1,4 @@
+import moment from "moment";
 import React, { Fragment, useCallback, useEffect, useMemo } from "react";
 import AppLayout from "../components/layout/AppLayout";
 import { IconButton, Menu, MenuItem, Skeleton, Stack, Tooltip, Typography } from "@mui/material";
@@ -312,29 +313,45 @@ const alertListener = useCallback((data) => {
     <Stack
       ref ={containerRef}
       boxSizing={"border-box"}
-      padding={"1rem"}
-      spacing={"1rem"}
-      bgcolor={grayColor}
       sx={{
         flex: 1,
         minHeight: 0,
         overflowX:"hidden",
         overflowY: "auto",
+        py: 1,
+        // WhatsApp-like soft wallpaper
+        bgcolor: "#efeae2",
+        backgroundImage:
+          "radial-gradient(rgba(0,0,0,0.035) 1px, transparent 1px), radial-gradient(rgba(0,0,0,0.025) 1px, transparent 1px)",
+        backgroundSize: "22px 22px, 22px 22px",
+        backgroundPosition: "0 0, 11px 11px",
       }}
       
       >
 
-       { allMessages.map((i, index) => (
-              <MessageComponent key ={i._id || `alert-${index}`} 
-              message ={i} 
-              user={user}
-              selectionMode={selectionMode}
-              selected={selectedIds.includes(String(i._id))}
-              onToggleSelect={toggleSelect}
-              onOpenMenu={openMessageMenu}
-               />    
-
-            )) }
+       { allMessages.map((i, index) => {
+              const prev = allMessages[index - 1];
+              const day = i.createdAt ? moment(i.createdAt).startOf("day").valueOf() : null;
+              const prevDay = prev?.createdAt ? moment(prev.createdAt).startOf("day").valueOf() : null;
+              const newDay = day !== null && day !== prevDay;
+              const sameRun =
+                !newDay && prev && String(prev.sender?._id) === String(i.sender?._id);
+              return (
+                <React.Fragment key={i._id || `alert-${index}`}>
+                  {newDay && <DateChip date={i.createdAt} />}
+                  <MessageComponent
+                    message ={i}
+                    user={user}
+                    selectionMode={selectionMode}
+                    selected={selectedIds.includes(String(i._id))}
+                    onToggleSelect={toggleSelect}
+                    onOpenMenu={openMessageMenu}
+                    firstInGroup={!sameRun}
+                    showName={!!currentChat?.groupChat && !sameRun && String(i.sender?._id) !== String(user?._id)}
+                  />
+                </React.Fragment>
+              );
+            }) }
 
 
             <div ref={bottomRef}/>
@@ -523,4 +540,32 @@ const alertListener = useCallback((data) => {
 
 export default AppLayout()(Chat);
 
-
+// Sticky day label between messages, like WhatsApp: Today / Yesterday / Monday / 12 December 2026
+const DateChip = ({ date }) => {
+  const m = moment(date);
+  const label = m.isSame(moment(), "day")
+    ? "Today"
+    : m.isSame(moment().subtract(1, "day"), "day")
+    ? "Yesterday"
+    : m.isAfter(moment().subtract(6, "days"))
+    ? m.format("dddd")
+    : m.format(m.isSame(moment(), "year") ? "D MMMM" : "D MMMM YYYY");
+  return (
+    <Box sx={{ position: "sticky", top: 6, zIndex: 3, display: "flex", justifyContent: "center", my: 1, pointerEvents: "none" }}>
+      <Box
+        sx={{
+          px: 1.5,
+          py: 0.5,
+          borderRadius: "8px",
+          bgcolor: "#ffffff",
+          color: "#54656f",
+          fontSize: 12.5,
+          fontWeight: 500,
+          boxShadow: "0 1px 0.5px rgba(11,20,26,0.13)",
+        }}
+      >
+        {label}
+      </Box>
+    </Box>
+  );
+};

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Avatar,
   Box,
@@ -7,6 +7,8 @@ import {
   IconButton,
   Skeleton,
   Stack,
+  Tab,
+  Tabs,
   Typography,
 } from "@mui/material";
 import {
@@ -16,12 +18,14 @@ import {
   AlternateEmail as AtIcon,
   InfoOutlined as InfoIcon,
   CalendarMonth as CalendarIcon,
-  InsertDriveFile as FileIcon,
+  Link as LinkIcon,
   PlayCircle as PlayIcon,
 } from "@mui/icons-material";
 import moment from "moment";
 import { useChatInfoQuery } from "../../redux/api/api";
-import { fileFormat, transformImage } from "../../lib/features";
+import { attachmentKind, transformImage } from "../../lib/features";
+import FileCard from "../shared/FileCard";
+import MediaViewer from "../shared/MediaViewer";
 
 const ONLINE = "#4ade80";
 
@@ -71,44 +75,157 @@ const ActionButton = ({ icon, label, onClick, disabled }) => (
   </Stack>
 );
 
-const MediaGrid = ({ media }) => (
+const EmptyNote = ({ children }) => (
+  <Typography variant="body2" sx={{ opacity: 0.6, py: 2, textAlign: "center" }}>
+    {children}
+  </Typography>
+);
+
+const MediaGrid = ({ media, onOpen }) => (
   <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 0.75 }}>
-    {media.map(({ url }, i) => {
-      const kind = fileFormat(url);
+    {media.map((item, i) => {
+      const video = attachmentKind(item) === "video";
       return (
         <Box
           key={i}
-          component="a"
-          href={url}
-          target="_blank"
-          rel="noreferrer"
+          onClick={() => onOpen(i)}
           sx={{
+            position: "relative",
             aspectRatio: "1",
             borderRadius: "10px",
             overflow: "hidden",
             bgcolor: "rgba(0,0,0,0.3)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            color: "white",
+            cursor: "pointer",
           }}
         >
-          {kind === "image" ? (
-            <img
-              src={transformImage(url, 200)}
-              alt="Shared media"
-              style={{ width: "100%", height: "100%", objectFit: "cover" }}
+          {video ? (
+            <video
+              src={item.url}
+              preload="metadata"
+              muted
+              playsInline
+              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
             />
-          ) : kind === "video" ? (
-            <PlayIcon sx={{ fontSize: 36, opacity: 0.85 }} />
           ) : (
-            <FileIcon sx={{ fontSize: 32, opacity: 0.85 }} />
+            <img
+              src={transformImage(item.url, 240)}
+              alt="Shared media"
+              loading="lazy"
+              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+            />
+          )}
+          {video && (
+            <PlayIcon
+              sx={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", fontSize: 34, color: "white", opacity: 0.9 }}
+            />
           )}
         </Box>
       );
     })}
   </Box>
 );
+
+const LinkList = ({ links }) => (
+  <Stack spacing={1}>
+    {links.map((l, i) => {
+      let host = l.url;
+      try {
+        host = new URL(l.url).hostname.replace(/^www\./, "");
+      } catch {
+        /* keep raw */
+      }
+      return (
+        <Stack
+          key={i}
+          component="a"
+          href={l.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          direction="row"
+          spacing={1.5}
+          alignItems="center"
+          sx={{
+            p: 1,
+            borderRadius: "10px",
+            bgcolor: "rgba(255,255,255,0.06)",
+            color: "white",
+            textDecoration: "none",
+            "&:hover": { bgcolor: "rgba(255,255,255,0.1)" },
+          }}
+        >
+          <Box
+            sx={{
+              width: 40,
+              height: 40,
+              flexShrink: 0,
+              borderRadius: "8px",
+              bgcolor: "rgba(74,222,128,0.15)",
+              color: ONLINE,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <LinkIcon />
+          </Box>
+          <Box sx={{ minWidth: 0, flex: 1 }}>
+            <Typography noWrap fontWeight={600} fontSize={14}>
+              {host}
+            </Typography>
+            <Typography noWrap variant="caption" sx={{ opacity: 0.65, display: "block" }}>
+              {l.url}
+            </Typography>
+          </Box>
+          <Typography variant="caption" sx={{ opacity: 0.5, flexShrink: 0 }}>
+            {moment(l.createdAt).format("D MMM")}
+          </Typography>
+        </Stack>
+      );
+    })}
+  </Stack>
+);
+
+const DocList = ({ docs }) => (
+  <Stack spacing={1}>
+    {docs.map((d, i) => (
+      <Box key={i} sx={{ "& > div": { bgcolor: "rgba(255,255,255,0.92)", color: "#111b21" } }}>
+        <FileCard attachment={d} compact />
+      </Box>
+    ))}
+  </Stack>
+);
+
+const SharedContent = ({ info }) => {
+  const [tab, setTab] = useState(0);
+  const [viewer, setViewer] = useState(-1);
+  const media = info.media || [];
+  const links = info.links || [];
+  const docs = info.docs || [];
+
+  return (
+    <Box sx={{ bgcolor: "rgba(255,255,255,0.06)", borderRadius: "16px", overflow: "hidden" }}>
+      <Tabs
+        value={tab}
+        onChange={(_, v) => setTab(v)}
+        variant="fullWidth"
+        textColor="inherit"
+        TabIndicatorProps={{ sx: { bgcolor: ONLINE, height: 3 } }}
+        sx={{ borderBottom: "1px solid rgba(255,255,255,0.1)", "& .MuiTab-root": { textTransform: "none", fontWeight: 600, minHeight: 48 } }}
+      >
+        <Tab label={`Media${media.length ? ` (${media.length})` : ""}`} />
+        <Tab label={`Links${links.length ? ` (${links.length})` : ""}`} />
+        <Tab label={`Docs${docs.length ? ` (${docs.length})` : ""}`} />
+      </Tabs>
+      <Box sx={{ p: 1.5 }}>
+        {tab === 0 &&
+          (media.length ? <MediaGrid media={media} onOpen={setViewer} /> : <EmptyNote>No photos or videos yet</EmptyNote>)}
+        {tab === 1 && (links.length ? <LinkList links={links} /> : <EmptyNote>No links shared yet</EmptyNote>)}
+        {tab === 2 && (docs.length ? <DocList docs={docs} /> : <EmptyNote>No documents shared yet</EmptyNote>)}
+      </Box>
+      <MediaViewer items={media} index={Math.max(viewer, 0)} open={viewer >= 0} onClose={() => setViewer(-1)} />
+    </Box>
+  );
+};
 
 const ChatInfoDrawer = ({ open, onClose, chatId, isOnline, onCall, callDisabled }) => {
   const { data, isLoading, isError } = useChatInfoQuery(chatId, { skip: !open || !chatId });
@@ -248,15 +365,7 @@ const ChatInfoDrawer = ({ open, onClose, chatId, isOnline, onCall, callDisabled 
               </Section>
             )}
 
-            <Section title="Media, links and docs">
-              {info.media?.length ? (
-                <MediaGrid media={info.media} />
-              ) : (
-                <Typography variant="body2" sx={{ opacity: 0.6 }}>
-                  No shared media yet
-                </Typography>
-              )}
-            </Section>
+            <SharedContent info={info} />
           </Stack>
         )}
       </Box>

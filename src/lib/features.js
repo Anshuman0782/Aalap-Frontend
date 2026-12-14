@@ -40,3 +40,56 @@ const getOrSaveFromStorage = ({ key, value, get}) => {
         else localStorage.setItem(key, JSON.stringify(value));
 };
 export {fileFormat, transformImage, getLast7Days, getOrSaveFromStorage};
+// ---- Attachments ----------------------------------------------------------
+
+// Kind of an attachment: "image" | "video" | "audio" | "file".
+// Uses the saved file type when we have it, else the URL's extension.
+const attachmentKind = (attachment = {}) => {
+    const mime = attachment.mimetype || "";
+    if (mime.startsWith("image/") && mime !== "image/svg+xml") return "image";
+    if (mime.startsWith("video/")) return "video";
+    if (mime.startsWith("audio/")) return "audio";
+    if (mime) return "file";
+    return fileFormat(attachment.url);
+};
+
+const fileExtension = (nameOrUrl = "") => {
+    const clean = String(nameOrUrl).split("?")[0].split("#")[0];
+    const m = /\.([a-z0-9]{1,8})$/i.exec(clean);
+    return m ? m[1].toUpperCase() : "";
+};
+
+const attachmentName = (attachment = {}) =>
+    attachment.name ||
+    decodeURIComponent(String(attachment.url || "").split("?")[0].split("/").pop() || "File");
+
+const formatBytes = (bytes) => {
+    if (!bytes && bytes !== 0) return "";
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+
+// Save a file with its real name. Cloudinary allows cross-origin reads, so we
+// fetch it as a blob; if that fails we simply open it in a new tab.
+const downloadFile = async (url, name) => {
+    try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(String(res.status));
+        const blob = await res.blob();
+        const href = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = href;
+        a.download = name || attachmentName({ url });
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(href), 10000);
+    } catch {
+        window.open(url, "_blank", "noopener");
+    }
+};
+
+const openFile = (url) => window.open(url, "_blank", "noopener");
+
+export { attachmentKind, fileExtension, attachmentName, formatBytes, downloadFile, openFile };

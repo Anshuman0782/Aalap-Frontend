@@ -171,6 +171,12 @@ const api =createApi({
         }),
 
 
+    linkPreview: builder.query({
+      query: (url) => ({ url: `chat/link-preview?url=${encodeURIComponent(url)}`, credentials: "include" }),
+      transformResponse: (res) => res?.preview || null,
+      keepUnusedDataFor: 3600,
+    }),
+
     chatInfo: builder.query({
       query: (chatId) => ({ url: `chat/${chatId}/info`, credentials: "include" }),
       keepUnusedDataFor: 30,
@@ -219,5 +225,6 @@ export const {
     useLeaveGroupMutation,
     useDeleteMessagesMutation,
     useChatInfoQuery,
+    useLinkPreviewQuery,
     
  } = api;

@@ -6,8 +6,10 @@ import {
 import React, { memo, useRef } from "react";
 import { liteBlue } from "../../constants/color";
 import moment from "moment";
-import { fileFormat } from "../../lib/features";
-import RenderAttachment from "./RenderAttachment";
+import { attachmentKind } from "../../lib/features";
+import MessageAttachments from "./RenderAttachment";
+import Linkify, { findLinks } from "./Linkify";
+import LinkPreview from "./LinkPreview";
 import { motion } from "framer-motion";
 
 // Only real saved messages (Mongo ObjectId) can be selected/deleted.
@@ -23,6 +25,8 @@ const MessageComponent = ({
   selected = false,
   onToggleSelect,
   onOpenMenu,
+  showName = false,
+  firstInGroup = true,
 }) => {
   const {
     _id,
@@ -35,7 +39,6 @@ const MessageComponent = ({
   const sameSender = sender?._id === user?._id;
   const actionable = isRealMessage(_id) && !!onOpenMenu;
 
-  const timeAgo = moment(createdAt).fromNow();
   const pressTimer = useRef(null);
 
   const handleClick = (e) => {
@@ -64,6 +67,19 @@ const MessageComponent = ({
     onOpenMenu({ top: rect.bottom, left: rect.left }, message);
   };
 
+  const visualOnly =
+    !deletedForEveryone &&
+    !content &&
+    attachments.length > 0 &&
+    attachments.every((a) => ["image", "video"].includes(attachmentKind(a)));
+  const firstLink = content ? findLinks(content)[0] : null;
+  const time = moment(createdAt).format("HH:mm");
+  const bubbleColor = sameSender ? "#d9fdd3" : "#ffffff";
+
+  const timeLabel = (
+    <span style={{ fontSize: 11, whiteSpace: "nowrap", lineHeight: 1 }}>{time}</span>
+  );
+
   return (
     <Box
       onClick={handleClick}
@@ -76,8 +92,9 @@ const MessageComponent = ({
         alignItems: "center",
         width: "100%",
         flexShrink: 0,
-        py: selectionMode ? 0.5 : 0,
-        borderRadius: "8px",
+        mt: firstInGroup ? 1 : 0.25,
+        px: { xs: 1, sm: 2 },
+        py: selectionMode ? 0.25 : 0,
         bgcolor: selected ? "rgba(37, 211, 102, 0.18)" : "transparent",
         cursor: selectionMode && actionable ? "pointer" : "default",
         transition: "background-color 0.15s",
@@ -102,22 +119,42 @@ const MessageComponent = ({
         }}
       >
         <motion.div
-          initial={{ opacity: 0, x: "-100%" }}
-          whileInView={{ opacity: 1, x: 0 }}
-          viewport={{ once: true }}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.18 }}
           style={{
             position: "relative",
-            backgroundColor: sameSender ? "#DCF8C6" : "#E5E5EA",
-            color: "black",
-            borderRadius: "12px",
-            padding: actionable ? "8px 32px 8px 16px" : "8px 16px",
-            maxWidth: "80%",
-            boxShadow: "0 4px 8px rgba(0, 0, 0, 0.1)",
-            fontSize: "14px",
-            wordWrap: "break-word",
+            backgroundColor: bubbleColor,
+            color: "#111b21",
+            borderRadius: "8px",
+            borderTopRightRadius: sameSender && firstInGroup ? 0 : 8,
+            borderTopLeftRadius: !sameSender && firstInGroup ? 0 : 8,
+            padding: attachments.length && !deletedForEveryone ? "3px" : "6px 8px 8px 9px",
+            maxWidth: "min(85%, 520px)",
+            minWidth: 70,
+            boxShadow: "0 1px 0.5px rgba(11,20,26,0.13)",
+            fontSize: "14.2px",
+            overflowWrap: "anywhere",
             userSelect: selectionMode ? "none" : "text",
           }}
         >
+          {/* Bubble tail on the first message of a run */}
+          {firstInGroup && (
+            <svg
+              width="8"
+              height="13"
+              viewBox="0 0 8 13"
+              style={{
+                position: "absolute",
+                top: 0,
+                [sameSender ? "right" : "left"]: -8,
+                transform: sameSender ? "none" : "scaleX(-1)",
+              }}
+            >
+              <path d="M0 0h8L1.5 8.5C.7 9.5 0 10 0 10z" fill={bubbleColor} />
+            </svg>
+          )}
+
           {actionable && !selectionMode && (
             <IconButton
               className="msg-arrow"
@@ -126,10 +163,17 @@ const MessageComponent = ({
               aria-label="Message options"
               sx={{
                 position: "absolute",
+                zIndex: 2,
                 top: 2,
                 right: 2,
-                p: "2px",
-                opacity: { xs: 0.6, md: 0 },
+                p: "1px",
+                color: visualOnly ? "white" : "rgba(0,0,0,0.45)",
+                background: visualOnly
+                  ? "radial-gradient(rgba(0,0,0,0.35), transparent 70%)"
+                  : `radial-gradient(${bubbleColor} 55%, transparent 75%)`,
+                // Phones use long-press instead (like WhatsApp); desktop shows it on hover
+                display: { xs: "none", md: "inline-flex" },
+                opacity: 0,
                 transition: "opacity 0.15s",
               }}
             >
@@ -137,54 +181,79 @@ const MessageComponent = ({
             </IconButton>
           )}
 
-          {!sameSender && (
-            <Typography color={liteBlue} fontWeight={"600"} variant="caption">
+          {showName && (
+            <Typography
+              sx={{
+                color: liteBlue,
+                fontWeight: 600,
+                fontSize: 12.8,
+                px: attachments.length && !deletedForEveryone ? "6px" : 0,
+                pt: attachments.length && !deletedForEveryone ? "3px" : 0,
+              }}
+            >
               {sender?.name}
             </Typography>
           )}
 
           {deletedForEveryone ? (
             <Typography
+              component="div"
               sx={{
                 display: "flex",
                 alignItems: "center",
                 gap: 0.5,
                 fontStyle: "italic",
+                fontSize: 14,
                 color: "text.secondary",
+                pr: 6,
               }}
             >
-              <BlockIcon fontSize="small" />
+              <BlockIcon sx={{ fontSize: 16 }} />
               {sameSender ? "You deleted this message" : "This message was deleted"}
             </Typography>
           ) : (
             <>
-              {content && <Typography>{content}</Typography>}
+              {attachments.length > 0 && (
+                <MessageAttachments
+                  attachments={attachments}
+                  mine={sameSender}
+                  disabled={selectionMode}
+                  createdAt={createdAt}
+                  meta={visualOnly ? timeLabel : null}
+                />
+              )}
 
-              {attachments.length > 0 &&
-                attachments.map((attachment, index) => {
-                  const url = attachment.url;
-                  const file = fileFormat(url);
-
-                  return (
-                    <Box key={index}>
-                      <a
-                        href={url}
-                        target="_blank"
-                        download
-                        onClick={(e) => selectionMode && e.preventDefault()}
-                        style={{ color: "black" }}
-                      >
-                        {RenderAttachment(file, url)}
-                      </a>
-                    </Box>
-                  );
-                })}
+              {content && (
+                <Box sx={{ px: attachments.length ? "6px" : 0, pt: attachments.length ? 0.5 : 0 }}>
+                  {firstLink && <LinkPreview url={firstLink} mine={sameSender} disabled={selectionMode} />}
+                  <Typography
+                    component="div"
+                    sx={{ fontSize: "14.2px", lineHeight: 1.4, whiteSpace: "pre-wrap" }}
+                  >
+                    <Linkify text={content} onLinkClick={(e) => selectionMode && e.preventDefault()} />
+                    {/* room for the time so it sits on the last line */}
+                    <span style={{ display: "inline-block", width: 44 }} />
+                  </Typography>
+                </Box>
+              )}
             </>
           )}
 
-          <Typography variant="caption" color={"text.secondary"}>
-            {timeAgo}
-          </Typography>
+          {!visualOnly && (
+            <Box
+              sx={{
+                position: "absolute",
+                right: 7,
+                bottom: content || deletedForEveryone ? 4 : 2,
+                color: "rgba(17,27,33,0.55)",
+                ...(attachments.length && !content && !deletedForEveryone
+                  ? { position: "static", textAlign: "right", px: "6px", pb: "2px", pt: "2px" }
+                  : {}),
+              }}
+            >
+              {timeLabel}
+            </Box>
+          )}
         </motion.div>
       </Box>
     </Box>
