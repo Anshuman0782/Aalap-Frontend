@@ -11,6 +11,7 @@ import {
   Stack,
   Tooltip,
   Typography,
+  useMediaQuery,
 } from "@mui/material";
 import toast from "react-hot-toast";
 import { useCall } from "../../context/CallContext";
@@ -61,7 +62,12 @@ const ChatHeader = ({ chat, onlineUsers = [], isTyping = false }) => {
     );
   };
 
+  const isDesktop = useMediaQuery("(min-width:900px)");
+  const avatarSize = isDesktop ? 38 : 44;
+
   const callButtonSx = {
+    width: { xs: 40, md: 36 },
+    height: { xs: 40, md: 36 },
     color: "white",
     bgcolor: "rgba(255,255,255,0.08)",
     "&:hover": { bgcolor: "rgba(255,255,255,0.18)" },
@@ -76,7 +82,7 @@ const ChatHeader = ({ chat, onlineUsers = [], isTyping = false }) => {
       sx={{
         flexShrink: 0,
         px: { xs: 1, sm: 2 },
-        py: 1.25,
+        py: { xs: 1, md: 0.6 },
         color: "white",
         background:
           "linear-gradient(110deg, #1e1e3f 0%, #2c2c54 45%, #474787 100%)",
@@ -114,15 +120,15 @@ const ChatHeader = ({ chat, onlineUsers = [], isTyping = false }) => {
         }}
       >
       {groupChat ? (
-          <ChatAvatar src={avatar[0]} name={name} group size={46} sx={{ border: "2px solid rgba(255,255,255,0.25)" }} />
+          <ChatAvatar src={avatar[0]} name={name} group size={avatarSize} sx={{ border: "2px solid rgba(255,255,255,0.25)" }} />
         ) : (
           <Box sx={{ position: "relative", flexShrink: 0 }}>
             <Avatar
               src={transformImage(avatar[0])}
               alt={name}
               sx={{
-                width: 46,
-                height: 46,
+                width: avatarSize,
+                height: avatarSize,
                 border: "2px solid",
                 borderColor: isOnline ? ONLINE : "rgba(255,255,255,0.25)",
                 transition: "border-color 0.3s",
@@ -149,7 +155,7 @@ const ChatHeader = ({ chat, onlineUsers = [], isTyping = false }) => {
         <Stack sx={{ minWidth: 0, flex: 1 }}>
           <Typography
             noWrap
-            sx={{ fontWeight: 600, fontSize: "1.05rem", letterSpacing: 0.2 }}
+            sx={{ fontWeight: 600, fontSize: { xs: "1.05rem", md: "0.98rem" }, letterSpacing: 0.2, lineHeight: 1.3 }}
           >
             {name}
           </Typography>

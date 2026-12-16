@@ -41,8 +41,8 @@ const ChatList = ({
       }}
     >
       {showTitle && (
-        <Stack direction="row" alignItems="center" sx={{ px: 2, pt: 2, pb: 1 }}>
-          <Typography variant="h6" fontWeight={700} sx={{ flex: 1 }}>
+        <Stack direction="row" alignItems="center" sx={{ px: 2, pt: { xs: 2, md: 1.25 }, pb: { xs: 1, md: 0.75 } }}>
+          <Typography variant="h6" fontWeight={700} sx={{ flex: 1, fontSize: { md: "1.1rem" } }}>
             Chats
           </Typography>
           {totalUnread > 0 && (

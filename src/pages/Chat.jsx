@@ -4,7 +4,7 @@ import React, { Fragment, useCallback, useEffect, useMemo } from "react";
 import AppLayout from "../components/layout/AppLayout";
 import { IconButton, Menu, MenuItem, Skeleton, Stack, Tooltip, Typography } from "@mui/material";
 import { useRef } from "react";
-import { AttachFile as AttachFileIcon, Send as SendIcon, EmojiEmotions as EmojiIcon, Close as CloseIcon, Delete as DeleteIcon, Reply as ReplyIcon } from "@mui/icons-material";
+import { AttachFile as AttachFileIcon, Send as SendIcon, EmojiEmotions as EmojiIcon, Keyboard as KeyboardIcon, Close as CloseIcon, Delete as DeleteIcon, Reply as ReplyIcon } from "@mui/icons-material";
 import ReplyQuote from "../components/shared/ReplyQuote";
 import { ChatScreenSkeleton, MessagesSkeleton } from "../components/layout/Skeletons";
 import { grayColor, orange } from "../constants/color";
@@ -25,7 +25,7 @@ import { removeNewMessagesAlert } from "../redux/reducers/chat";
 import ChatHeader from "../components/specific/ChatHeader";
 import { useNavigate } from "react-router-dom";
 import { Box } from "@mui/material";
-import EmojiPicker from "emoji-picker-react";
+import EmojiPanel from "../components/shared/EmojiPanel";
 
 
 const Chat = ({chatId, user, chats = [], onlineUsers = [] }) => {
@@ -48,6 +48,7 @@ const Chat = ({chatId, user, chats = [], onlineUsers = [] }) => {
   const [replyingTo, setReplyingTo] = useState(null); // quote shape: { _id, sender, content, attachment, deleted }
   const [highlightedId, setHighlightedId] = useState(null);
   const inputRef = useRef(null);
+  const emojiButtonRef = useRef(null);
   const highlightTimer = useRef(null);
 
   const startReply = useCallback((msg) => {
@@ -131,14 +132,29 @@ const Chat = ({chatId, user, chats = [], onlineUsers = [] }) => {
     
   };
 
-  const handleEmojiClick = (emojiData) => {
-  setMessage((prevMessage) => prevMessage + emojiData.emoji);
-  setShowEmojiPicker(false);
-};
+  // Insert the emoji where the cursor is and keep the panel open
+  const insertEmoji = (emoji) => {
+    const el = inputRef.current;
+    const start = el?.selectionStart ?? message.length;
+    const end = el?.selectionEnd ?? message.length;
+    const next = message.slice(0, start) + emoji + message.slice(end);
+    setMessage(next);
+    requestAnimationFrame(() => {
+      if (!el) return;
+      const pos = start + emoji.length;
+      // Don't pop up the phone keyboard over the panel
+      if (window.matchMedia("(pointer: fine)").matches) el.focus();
+      el.setSelectionRange?.(pos, pos);
+    });
+  };
 
-const toggleEmojiPicker = () => {
-  setShowEmojiPicker((prev) => !prev);
-};
+  const closeEmoji = useCallback(() => setShowEmojiPicker(false), []);
+  const toggleEmojiPicker = () => {
+    setShowEmojiPicker((prev) => {
+      if (prev) setTimeout(() => inputRef.current?.focus(), 0);
+      return !prev;
+    });
+  };
 
 
   const submitHandler = (e) => {
@@ -403,6 +419,7 @@ const alertListener = useCallback((data) => {
                     highlighted={highlightedId === String(i._id)}
                     firstInGroup={!sameRun}
                     showName={!!currentChat?.groupChat && !sameRun && String(i.sender?._id) !== String(user?._id)}
+                    showAvatar={!!currentChat?.groupChat}
                   />
                 </React.Fragment>
               );
@@ -474,42 +491,22 @@ const alertListener = useCallback((data) => {
     }}
   >
 
-{/* Emoji picker button */}
+{/* Emoji button + panel */}
 <IconButton
+  ref={emojiButtonRef}
   onClick={toggleEmojiPicker}
   size="small"
+  aria-label={showEmojiPicker ? "Show keyboard" : "Emoji"}
   sx={{
     mr: 0.5,
-    color: "text.secondary",
+    color: showEmojiPicker ? chatTheme.accent : "text.secondary",
+    transition: "color .15s, transform .15s",
+    "&:hover": { transform: "scale(1.1)" },
   }}
 >
-  <EmojiIcon fontSize="small" />
+  {showEmojiPicker ? <KeyboardIcon fontSize="small" /> : <EmojiIcon fontSize="small" />}
 </IconButton>
-
-{/* Emoji Picker */}
-{showEmojiPicker && (
-  <Box
-    sx={{
-      position: "absolute",
-      bottom: "calc(100% + 8px)",
-      left: { xs: 8, sm: 10 },
-      right: { xs: 8, sm: "auto" },
-      zIndex: 10,
-      boxShadow: "0px 4px 12px rgba(0,0,0,0.15)",
-      borderRadius: "12px",
-      overflow: "hidden",
-    }}
-  >
-    <EmojiPicker
-      onEmojiClick={handleEmojiClick}
-      width="100%"
-      height={380}
-      lazyLoadEmojis
-      previewConfig={{ showPreview: false }}
-      style={{ minWidth: "min(350px, calc(100vw - 16px))" }}
-    />
-  </Box>
-)}
+<EmojiPanel open={showEmojiPicker} onPick={insertEmoji} onClose={closeEmoji} toggleRef={emojiButtonRef} />
 
 {/* Attachment button */}
 <IconButton

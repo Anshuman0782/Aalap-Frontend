@@ -93,14 +93,14 @@ const Header = () => {
 
   return (
     <>
-      <Box sx={{ flexShrink: 0 }} height={"4rem"}>
+      <Box sx={{ flexShrink: 0, height: { xs: "3.5rem", md: "3.25rem" } }}>
         <AppBar
           position="static"
           sx={{
             bgcolor: orange,
           }}
         >
-          <Toolbar sx={{ minHeight: "4rem !important", px: { xs: 1.5, sm: 3 } }}>
+          <Toolbar sx={{ minHeight: { xs: "3.5rem !important", md: "3.25rem !important" }, px: { xs: 1.5, sm: 3 } }}>
             <Typography
               variant="h6"
               onClick={navigateToHome}

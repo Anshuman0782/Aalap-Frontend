@@ -131,7 +131,7 @@ export const AppSkeleton = () => (
     <Stack
       direction="row"
       alignItems="center"
-      sx={{ bgcolor: "#ea7070", height: { xs: 56, sm: 64 }, px: 2, flexShrink: 0 }}
+      sx={{ bgcolor: "#ea7070", height: { xs: 56, md: 52 }, px: 2, flexShrink: 0 }}
     >
       <Typography variant="h6" sx={{ color: "white", fontWeight: 700, flex: 1 }}>
         Aalap

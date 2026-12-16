@@ -71,25 +71,7 @@ const formatBytes = (bytes) => {
 };
 
 // Save a file with its real name. Cloudinary allows cross-origin reads, so we
-// fetch it as a blob; if that fails we simply open it in a new tab.
-const downloadFile = async (url, name) => {
-    try {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(String(res.status));
-        const blob = await res.blob();
-        const href = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = href;
-        a.download = name || attachmentName({ url });
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(href), 10000);
-    } catch {
-        window.open(url, "_blank", "noopener");
-    }
-};
+// Opening/downloading lives in lib/files.js (documents need a signed link)
+export { openFile, downloadFile } from "./files";
 
-const openFile = (url) => window.open(url, "_blank", "noopener");
-
-export { attachmentKind, fileExtension, attachmentName, formatBytes, downloadFile, openFile };
+export { attachmentKind, fileExtension, attachmentName, formatBytes };

@@ -13,6 +13,7 @@ import MessageAttachments from "./RenderAttachment";
 import Linkify, { findLinks } from "./Linkify";
 import LinkPreview from "./LinkPreview";
 import ReplyQuote from "./ReplyQuote";
+import ChatAvatar from "./ChatAvatar";
 
 // Only real saved messages (Mongo ObjectId) can be selected/deleted/replied to.
 // System alerts like "Welcome to group" have no real id.
@@ -33,6 +34,8 @@ const MessageComponent = ({
   onJumpTo,
   highlighted = false,
   showName = false,
+  showAvatar = false, // group chats: keep a column for the sender photo
+
   firstInGroup = true,
 }) => {
   const {
@@ -190,6 +193,18 @@ const MessageComponent = ({
           transition: swipe ? "none" : "transform 0.2s",
         }}
       >
+        {showAvatar && !mine && (
+          <Box sx={{ alignSelf: "flex-start", width: 30, flexShrink: 0, mr: 0.25 }}>
+            {firstInGroup && (
+              <ChatAvatar
+                src={typeof sender?.avatar === "string" ? sender.avatar : sender?.avatar?.url}
+                name={sender?.name}
+                size={30}
+                sx={{ bgcolor: nameColor(sender?._id), color: "white", boxShadow: "0 1px 3px rgba(30,30,63,0.2)" }}
+              />
+            )}
+          </Box>
+        )}
         <motion.div
           initial={{ opacity: 0, y: 6, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}

@@ -13,7 +13,7 @@ const api =createApi({
             return headers;
         },
     }),
-    tagTypes: ["Chat", "User", "Message", "ChatInfo"],
+    tagTypes: ["Chat", "User", "Message", "ChatInfo", "Notifications"],
 
     endpoints: (builder) => ({
         myChats: builder.query({
@@ -48,6 +48,7 @@ const api =createApi({
                 url: `user/notifications`,
                 credentials: "include",
             }),
+            providesTags: ["Notifications"],
             keepUnusedDataFor: 0,
         }),
         
@@ -59,7 +60,7 @@ const api =createApi({
                 body: data,
 
             }),
-            invalidatesTags: ["Chat", "ChatInfo"],
+            invalidatesTags: ["Chat", "ChatInfo", "Notifications"],
         }),
 
         chatDetails: builder.query({
