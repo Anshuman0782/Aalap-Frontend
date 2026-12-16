@@ -39,7 +39,7 @@ const blink = keyframes`
 const Home = ({ chatList }) => {
   return (
     <>
-    {/* Phones: WhatsApp-style chat list as the home screen */}
+    {/* Phones: chat list as the home screen */}
     <Box sx={{ display: { xs: "block", sm: "none" }, height: "100%" }}>
       {chatList}
     </Box>

@@ -17,6 +17,7 @@ import { useCall } from "../../context/CallContext";
 import { keyframes } from "@emotion/react";
 import React, { memo, useState } from "react";
 import ChatInfoDrawer from "./ChatInfoDrawer";
+import ChatAvatar from "../shared/ChatAvatar";
 import { useNavigate } from "react-router-dom";
 import { transformImage } from "../../lib/features";
 
@@ -113,20 +114,7 @@ const ChatHeader = ({ chat, onlineUsers = [], isTyping = false }) => {
         }}
       >
       {groupChat ? (
-          <AvatarGroup
-            max={3}
-            sx={{
-              "& .MuiAvatar-root": {
-                width: 40,
-                height: 40,
-                borderColor: "#2c2c54",
-              },
-            }}
-          >
-            {avatar.map((src, i) => (
-              <Avatar key={i} src={transformImage(src)} alt={name} />
-            ))}
-          </AvatarGroup>
+          <ChatAvatar src={avatar[0]} name={name} group size={46} sx={{ border: "2px solid rgba(255,255,255,0.25)" }} />
         ) : (
           <Box sx={{ position: "relative", flexShrink: 0 }}>
             <Avatar

@@ -13,7 +13,7 @@ const api =createApi({
             return headers;
         },
     }),
-    tagTypes: ["Chat", "User", "Message"],
+    tagTypes: ["Chat", "User", "Message", "ChatInfo"],
 
     endpoints: (builder) => ({
         myChats: builder.query({
@@ -59,7 +59,7 @@ const api =createApi({
                 body: data,
 
             }),
-            invalidatesTags: ["Chat"],
+            invalidatesTags: ["Chat", "ChatInfo"],
         }),
 
         chatDetails: builder.query({
@@ -125,7 +125,7 @@ const api =createApi({
                 credentials: "include",
                 body: { name, members },
             }),
-            invalidatesTags: ["Chat"],
+            invalidatesTags: ["Chat", "ChatInfo"],
         }),
 
         renameGroup: builder.mutation({
@@ -136,7 +136,7 @@ const api =createApi({
                 body: { name },
 
             }),
-            invalidatesTags: ["Chat"],
+            invalidatesTags: ["Chat", "ChatInfo"],
         }),
 
          removeGroupMember: builder.mutation({
@@ -147,7 +147,7 @@ const api =createApi({
                 body: { chatId, userId },
 
             }),
-            invalidatesTags: ["Chat"],
+            invalidatesTags: ["Chat", "ChatInfo"],
         }),
 
           addGroupMembers: builder.mutation({
@@ -158,7 +158,7 @@ const api =createApi({
                 body: { members, chatId },
 
             }),
-            invalidatesTags: ["Chat"],
+            invalidatesTags: ["Chat", "ChatInfo"],
         }),
 
          deleteChat: builder.mutation({
@@ -167,7 +167,7 @@ const api =createApi({
                 method: "DELETE",
                 credentials: "include",
             }),
-            invalidatesTags: ["Chat"],
+            invalidatesTags: ["Chat", "ChatInfo"],
         }),
 
 
@@ -179,7 +179,37 @@ const api =createApi({
 
     chatInfo: builder.query({
       query: (chatId) => ({ url: `chat/${chatId}/info`, credentials: "include" }),
+      providesTags: ["ChatInfo"],
       keepUnusedDataFor: 30,
+    }),
+
+    updateGroup: builder.mutation({
+      query: ({ chatId, ...body }) => ({ url: `chat/${chatId}`, method: "PUT", credentials: "include", body }),
+      invalidatesTags: ["Chat", "ChatInfo"],
+    }),
+
+    setGroupAvatar: builder.mutation({
+      query: ({ chatId, file }) => {
+        const form = new FormData();
+        form.append("avatar", file);
+        return { url: `chat/${chatId}/avatar`, method: "PUT", credentials: "include", body: form };
+      },
+      invalidatesTags: ["Chat", "ChatInfo"],
+    }),
+
+    removeGroupAvatar: builder.mutation({
+      query: (chatId) => ({ url: `chat/${chatId}/avatar`, method: "DELETE", credentials: "include" }),
+      invalidatesTags: ["Chat", "ChatInfo"],
+    }),
+
+    setGroupAdmin: builder.mutation({
+      query: ({ chatId, userId, admin }) => ({
+        url: `chat/${chatId}/admin`,
+        method: "PUT",
+        credentials: "include",
+        body: { userId, admin },
+      }),
+      invalidatesTags: ["ChatInfo"],
     }),
 
     deleteMessages: builder.mutation({
@@ -197,7 +227,7 @@ const api =createApi({
         method: "DELETE",
         credentials: "include",
       }),
-      invalidatesTags: ["Chat"],
+      invalidatesTags: ["Chat", "ChatInfo"],
     }),
 
 
@@ -226,5 +256,9 @@ export const {
     useDeleteMessagesMutation,
     useChatInfoQuery,
     useLinkPreviewQuery,
+    useUpdateGroupMutation,
+    useSetGroupAvatarMutation,
+    useRemoveGroupAvatarMutation,
+    useSetGroupAdminMutation,
     
  } = api;

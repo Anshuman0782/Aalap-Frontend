@@ -3,6 +3,8 @@ import Header from "./Header";
 import Title from "../shared/Title";
 import { Box, Drawer, Grid, Skeleton } from "@mui/material";
 import ChatList from "../specific/ChatList";
+import { ChatListSkeleton } from "./Skeletons";
+import api from "../../redux/api/api";
 import { useNavigate, useParams } from "react-router-dom";
 import Profile from "../specific/Profile";
 import { useMyChatsQuery } from "../../redux/api/api";
@@ -79,10 +81,14 @@ const AppLayout = () => (WrappedComponent) => {
       dispatch(incrementNotification());
     }, [dispatch]);
 
-    const refetchListener = useCallback(() => {
-      refetch();
-      navigate("/");
-    }, [refetch, navigate]);
+    // Chat list changed (group renamed, picture, members...). Refresh it and
+    // the info panel; leave the open chat only if we're no longer in it.
+    const refetchListener = useCallback(async () => {
+      dispatch(api.util.invalidateTags(["ChatInfo"]));
+      const res = await refetch();
+      const stillIn = !chatId || res?.data?.chats?.some((c) => String(c._id) === String(chatId));
+      if (!stillIn) navigate("/");
+    }, [refetch, navigate, chatId, dispatch]);
 
     const onlineUsersListener = useCallback((data) => {
       setOnlineUsers(data);
@@ -135,7 +141,7 @@ const AppLayout = () => (WrappedComponent) => {
             height={"100%"}
           >
             {isLoading ? (
-              <Skeleton />
+              <ChatListSkeleton />
             ) : (
               <ChatList
                 chats={data?.chats}
@@ -162,10 +168,10 @@ const AppLayout = () => (WrappedComponent) => {
               user={user}
               chats={data?.chats}
               onlineUsers={onlineUsers}
-              // Phones show the chat list as the home screen (like WhatsApp)
+              // Phones show the chat list as the home screen
               chatList={
                 isLoading ? (
-                  <Skeleton variant="rectangular" height="100%" />
+                  <ChatListSkeleton />
                 ) : (
                   <ChatList
                     chats={data?.chats}

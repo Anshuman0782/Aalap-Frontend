@@ -9,7 +9,7 @@ import { useDispatch } from "react-redux";
 import ChatItem from "../shared/ChatItem";
 import { setIsSearch } from "../../redux/reducers/misc";
 
-// WhatsApp-style chat list: title, search, and conversations sorted by
+// Chat list: title, search, and conversations sorted by
 // latest message. Used as the desktop sidebar and the phone home screen.
 const ChatList = ({
   w = "100%",

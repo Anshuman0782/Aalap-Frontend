@@ -9,7 +9,7 @@ import {
 } from "@mui/material";
 import React from "react";
 
-// WhatsApp-style "Delete message?" dialog.
+// "Delete message?" dialog.
 // "Delete for everyone" only shows when every selected message is yours.
 const DeleteMessagesDialog = ({
   open,
@@ -35,14 +35,14 @@ const DeleteMessagesDialog = ({
         <Stack width="100%" spacing={1} alignItems="flex-end">
           {canDeleteForEveryone && (
             <Button
-              color="success"
+              sx={{ color: "#d85f5f", fontWeight: 700 }}
               disabled={isLoading}
               onClick={() => onDelete("everyone")}
             >
               Delete for everyone
             </Button>
           )}
-          <Button color="success" disabled={isLoading} onClick={() => onDelete("me")}>
+          <Button sx={{ color: "#d85f5f", fontWeight: 700 }} disabled={isLoading} onClick={() => onDelete("me")}>
             Delete for me
           </Button>
           <Button color="inherit" disabled={isLoading} onClick={onClose}>

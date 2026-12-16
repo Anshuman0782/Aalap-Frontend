@@ -42,7 +42,7 @@ const MediaViewer = ({ items = [], index = 0, open, onClose, title }) => {
   };
 
   return (
-    <Dialog fullScreen open={open} onClose={onClose} PaperProps={{ sx: { bgcolor: "#0b141a", color: "white" } }}>
+    <Dialog fullScreen open={open} onClose={onClose} PaperProps={{ sx: { bgcolor: "#12122a", color: "white" } }}>
       <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 1, py: 1, bgcolor: "rgba(0,0,0,0.35)" }}>
         <IconButton onClick={onClose} sx={{ color: "white" }} aria-label="Close">
           <BackIcon />

@@ -3,6 +3,7 @@ import { Box, Stack } from "@mui/material";
 import { PlayArrow as PlayIcon, Headphones as AudioIcon } from "@mui/icons-material";
 import { attachmentKind, transformImage } from "../../lib/features";
 import FileCard from "./FileCard";
+import { chatTheme } from "../../constants/chatTheme";
 import MediaViewer from "./MediaViewer";
 
 const isCloudinary = (url = "") => url.includes("res.cloudinary.com") && url.includes("/upload/");
@@ -19,7 +20,7 @@ const Tile = ({ item, onOpen, height, overlay, children }) => {
       sx={{
         position: "relative",
         height,
-        borderRadius: "6px",
+        borderRadius: "14px",
         overflow: "hidden",
         bgcolor: "rgba(0,0,0,0.08)",
         cursor: "pointer",
@@ -77,7 +78,7 @@ const Tile = ({ item, onOpen, height, overlay, children }) => {
 
 // Everything attached to one message: a photo/video album, audio players and
 // document cards. `meta` (the time) is drawn over the last photo when the
-// message has no text, like WhatsApp.
+// message has no text.
 const MessageAttachments = ({ attachments = [], mine, disabled, meta, createdAt }) => {
   const [viewer, setViewer] = useState(-1);
   const withTime = attachments.map((a) => ({ ...a, createdAt }));
@@ -124,7 +125,7 @@ const MessageAttachments = ({ attachments = [], mine, disabled, meta, createdAt 
     const shown = visual.slice(0, 4);
     const extra = visual.length - shown.length;
     return (
-      <Box sx={{ width, display: "grid", gridTemplateColumns: "1fr 1fr", gap: "3px" }}>
+      <Box sx={{ width, display: "grid", gridTemplateColumns: "1fr 1fr", gap: "4px" }}>
         {shown.map((item, i) => {
           const isLast = i === shown.length - 1;
           const spanFull = shown.length === 3 && i === 2;
@@ -171,7 +172,7 @@ const MessageAttachments = ({ attachments = [], mine, disabled, meta, createdAt 
           alignItems="center"
           spacing={1}
           onClick={(e) => e.stopPropagation()}
-          sx={{ width: { xs: 250, sm: 290 }, maxWidth: "100%", p: 0.75, borderRadius: "6px", bgcolor: mine ? "rgba(0,0,0,0.05)" : "#f5f6f6" }}
+          sx={{ width: { xs: 250, sm: 290 }, maxWidth: "100%", p: 0.75, borderRadius: "12px", bgcolor: mine ? chatTheme.mineCard : chatTheme.theirsCard }}
         >
           <Box
             sx={{
@@ -179,7 +180,7 @@ const MessageAttachments = ({ attachments = [], mine, disabled, meta, createdAt 
               height: 40,
               flexShrink: 0,
               borderRadius: "50%",
-              bgcolor: "#ff7043",
+              bgcolor: chatTheme.accent,
               color: "white",
               display: "flex",
               alignItems: "center",

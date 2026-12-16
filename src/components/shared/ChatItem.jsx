@@ -1,16 +1,16 @@
 import React, { memo } from "react";
 import { Link } from "react-router-dom";
-import { Avatar, AvatarGroup, Box, Stack, Typography } from "@mui/material";
+import { Box, Stack, Typography } from "@mui/material";
 import {
   AttachFile as AttachIcon,
   Block as BlockIcon,
 } from "@mui/icons-material";
 import moment from "moment";
-import { transformImage } from "../../lib/features";
+import ChatAvatar from "./ChatAvatar";
 
 const ACCENT = "#4ade80";
 
-// WhatsApp-style time label: 14:05 / Yesterday / Mon / 12/03/26
+// Time label: 14:05 / Yesterday / Mon / 12/03/26
 export const formatChatTime = (date) => {
   if (!date) return "";
   const m = moment(date);
@@ -91,30 +91,13 @@ const ChatItem = ({
           "&:active": { bgcolor: "rgba(255,255,255,0.14)" },
         }}
       >
-        {groupChat && avatar.length > 1 ? (
-          <AvatarGroup
-            max={2}
-            spacing={20}
-            sx={{
-              flexShrink: 0,
-              width: 52,
-              justifyContent: "flex-end",
-              "& .MuiAvatar-root": { width: 36, height: 36, borderColor: "#2c2c54", fontSize: 14 },
-            }}
-          >
-            {avatar.map((src, i) => (
-              <Avatar key={i} src={transformImage(src)} />
-            ))}
-          </AvatarGroup>
-        ) : (
-          <Avatar
-            src={transformImage(avatar[0])}
-            alt={name}
-            sx={{ width: 52, height: 52, flexShrink: 0, border: "2px solid rgba(255,255,255,0.15)" }}
-          >
-            {name?.[0]}
-          </Avatar>
-        )}
+        <ChatAvatar
+          src={avatar[0]}
+          name={name}
+          group={groupChat}
+          size={52}
+          sx={{ border: "2px solid rgba(255,255,255,0.15)" }}
+        />
 
         <Box sx={{ flex: 1, minWidth: 0, borderBottom: "1px solid rgba(255,255,255,0.06)", pb: 1.25, mb: -1.25 }}>
           <Stack direction="row" alignItems="baseline" spacing={1}>

@@ -18,7 +18,6 @@ import {
   Add as AddIcon,
   Menu as MenuIcon,
   Search as SearchIcon,
-  Group as GropIcon,
   Logout as LogoutIcon,
   InstallMobile as InstallIcon,
   Notifications as NotificationsIcon,
@@ -75,7 +74,6 @@ const Header = () => {
     dispatch(resetNotificationCount());
   };
 
-  const navigateToGroup = () => navigate("/groups");
   const navigateToEntertainment = () => navigate("/entertainment");
   const navigateToHome = () => navigate("/");
 
@@ -135,7 +133,6 @@ const Header = () => {
                   { label: "Chats", icon: <HomeIcon />, action: navigateToHome },
                   { label: "Entertainment", icon: <GamesIcon />, action: navigateToEntertainment },
                   { label: "New Group", icon: <AddIcon />, action: openNewGroup },
-                  { label: "Manage Groups", icon: <GropIcon />, action: navigateToGroup },
                   ...(installApp.available
                     ? [{ label: "Install app", icon: <InstallIcon />, action: installHandler }]
                     : []),
@@ -161,7 +158,6 @@ const Header = () => {
               <IconBtn title={"Search"} icon={<SearchIcon />} onClick={openSearch} />
               <IconBtn title={"Entertainment"} icon={<GamesIcon />} onClick={navigateToEntertainment} />
               <IconBtn title={"New Group"} icon={<AddIcon />} onClick={openNewGroup} />
-              <IconBtn title={"Manage Group"} icon={<GropIcon />} onClick={navigateToGroup} />
               <IconBtn
                 title={"Notifications"}
                 icon={<NotificationsIcon />}

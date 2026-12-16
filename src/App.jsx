@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import ProtectRoute from "./components/auth/ProtectRoute";
 import { LayoutLoader } from "./components/layout/Loaders";
 import axios from "axios";
@@ -15,7 +15,6 @@ import { clearToken } from "./lib/authToken";
 const Home = lazy(() => import("./pages/Home"));
 const Login = lazy(() => import("./pages/Login"));
 const Chat = lazy(() => import("./pages/Chat"));
-const Groups = lazy(() => import("./pages/Groups"));
 const Entertainment = lazy(() => import("./pages/Entertainment"));
 const TicTacToePage = lazy(() => import("./pages/TicTacToePage"));
 const FourInARowPage = lazy(() => import("./pages/FourInARowPage"));
@@ -65,7 +64,8 @@ const App = () => {
           >
             <Route path="/" element={<Home />} />
             <Route path="/chat/:chatId" element={<Chat />} />
-            <Route path="/groups" element={<Groups />} />
+            {/* Group settings now live in each group's info panel */}
+            <Route path="/groups" element={<Navigate to="/" replace />} />
             <Route path="/entertainment" element={<Entertainment/>} />
             <Route path="/memes" element={<Memegenerator />} />
             <Route path="/games/tic-tac-toe" element={<TicTacToePage />} />

@@ -66,7 +66,7 @@ const OPTIONS = [
   },
 ];
 
-const FileMenu = ({ anchorE1, chatId }) => {
+const FileMenu = ({ anchorE1, chatId, replyTo, onSent }) => {
   const { isFileMenu } = useSelector((state) => state.misc);
   const dispatch = useDispatch();
   const inputs = useRef({});
@@ -93,10 +93,14 @@ const FileMenu = ({ anchorE1, chatId }) => {
     try {
       const form = new FormData();
       form.append("chatId", chatId);
+      if (replyTo) form.append("replyTo", replyTo);
       files.forEach((file) => form.append("files", file));
 
       const res = await sendAttachments(form);
-      if (res.data) toast.success("Sent", { id: toastId });
+      if (res.data) {
+        toast.success("Sent", { id: toastId });
+        onSent?.();
+      }
       else toast.error(res.error?.data?.message || "Failed to send", { id: toastId });
     } catch (error) {
       toast.error(error.message || "Something went wrong", { id: toastId });

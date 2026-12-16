@@ -26,6 +26,8 @@ import { useChatInfoQuery } from "../../redux/api/api";
 import { attachmentKind, transformImage } from "../../lib/features";
 import FileCard from "../shared/FileCard";
 import MediaViewer from "../shared/MediaViewer";
+import GroupInfo from "./GroupInfo";
+import { InfoSkeleton } from "../layout/Skeletons";
 
 const ONLINE = "#4ade80";
 
@@ -234,7 +236,7 @@ const ChatInfoDrawer = ({ open, onClose, chatId, isOnline, onCall, callDisabled 
   const isGroup = info?.groupChat;
 
   const title = isGroup ? info?.name : person?.name;
-  const avatarSrc = isGroup ? info?.members?.[0]?.avatar : person?.avatar;
+  const avatarSrc = person?.avatar;
 
   return (
     <Drawer
@@ -260,18 +262,21 @@ const ChatInfoDrawer = ({ open, onClose, chatId, isOnline, onCall, callDisabled 
 
       <Box sx={{ flex: 1, overflowY: "auto", px: 2, pb: 3 }}>
         {isLoading ? (
-          <Stack alignItems="center" spacing={2} sx={{ mt: 2 }}>
-            <Skeleton variant="circular" width={140} height={140} sx={{ bgcolor: "rgba(255,255,255,0.1)" }} />
-            <Skeleton width="60%" height={36} sx={{ bgcolor: "rgba(255,255,255,0.1)" }} />
-            <Skeleton variant="rounded" width="100%" height={120} sx={{ bgcolor: "rgba(255,255,255,0.1)" }} />
-          </Stack>
+          <InfoSkeleton />
         ) : isError || !info ? (
           <Typography sx={{ mt: 4, textAlign: "center", opacity: 0.7 }}>
             Couldn't load details.
           </Typography>
         ) : (
           <Stack spacing={2}>
+            {isGroup && (
+              <GroupInfo info={info} chatId={chatId} onClose={onClose}>
+                <SharedContent info={info} />
+              </GroupInfo>
+            )}
+
             {/* Identity */}
+            {!isGroup && (
             <Stack alignItems="center" spacing={1} sx={{ pt: 1 }}>
               <Box sx={{ position: "relative" }}>
                 <Avatar
@@ -303,6 +308,8 @@ const ChatInfoDrawer = ({ open, onClose, chatId, isOnline, onCall, callDisabled 
               )}
             </Stack>
 
+            )}
+
             {/* Quick actions */}
             {!isGroup && onCall && (
               <Stack direction="row" justifyContent="center" spacing={4}>
@@ -333,39 +340,7 @@ const ChatInfoDrawer = ({ open, onClose, chatId, isOnline, onCall, callDisabled 
               </Section>
             )}
 
-            {isGroup && (
-              <Section title={`${info.members.length} members`}>
-                <Stack spacing={1.25}>
-                  {info.members.map((m) => (
-                    <Stack key={m._id} direction="row" alignItems="center" spacing={1.5}>
-                      <Avatar src={transformImage(m.avatar)} alt={m.name} sx={{ width: 42, height: 42 }}>
-                        {m.name?.[0]}
-                      </Avatar>
-                      <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Typography noWrap fontWeight={600}>
-                          {m.name}
-                        </Typography>
-                        <Typography noWrap variant="caption" sx={{ opacity: 0.6 }}>
-                          {m.bio || `@${m.username}`}
-                        </Typography>
-                      </Box>
-                      {String(m._id) === String(info.creator) && (
-                        <Chip
-                          label="Admin"
-                          size="small"
-                          sx={{ bgcolor: "rgba(74,222,128,0.15)", color: ONLINE, fontWeight: 700 }}
-                        />
-                      )}
-                    </Stack>
-                  ))}
-                </Stack>
-                <Typography variant="caption" sx={{ display: "block", mt: 1.5, opacity: 0.55 }}>
-                  Created {moment(info.createdAt).format("D MMMM YYYY")}
-                </Typography>
-              </Section>
-            )}
-
-            <SharedContent info={info} />
+            {!isGroup && <SharedContent info={info} />}
           </Stack>
         )}
       </Box>

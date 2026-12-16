@@ -2,6 +2,7 @@ import React from "react";
 import { Box, IconButton, Stack, Typography } from "@mui/material";
 import { Download as DownloadIcon, InsertDriveFile as FileIcon } from "@mui/icons-material";
 import { attachmentName, downloadFile, fileExtension, formatBytes, openFile } from "../../lib/features";
+import { chatTheme } from "../../constants/chatTheme";
 
 const EXT_COLORS = {
   PDF: "#e53935",
@@ -32,11 +33,12 @@ const FileCard = ({ attachment, mine, disabled, compact }) => {
       sx={{
         cursor: disabled ? "default" : "pointer",
         p: 1,
-        borderRadius: "6px",
-        bgcolor: mine ? "rgba(0,0,0,0.05)" : "#f5f6f6",
+        borderRadius: "12px",
+        color: "inherit",
+        bgcolor: mine ? chatTheme.mineCard : chatTheme.theirsCard,
         width: compact ? "100%" : { xs: 240, sm: 280 },
         maxWidth: "100%",
-        "&:hover": disabled ? {} : { bgcolor: mine ? "rgba(0,0,0,0.08)" : "#eceeee" },
+        "&:hover": disabled ? {} : { bgcolor: mine ? "rgba(255,255,255,0.2)" : "#e9e6f5" },
       }}
     >
       <Box
@@ -45,7 +47,7 @@ const FileCard = ({ attachment, mine, disabled, compact }) => {
           width: 40,
           height: 48,
           flexShrink: 0,
-          borderRadius: "4px",
+          borderRadius: "8px",
           bgcolor: color,
           color: "white",
           display: "flex",
@@ -72,7 +74,7 @@ const FileCard = ({ attachment, mine, disabled, compact }) => {
         >
           {name}
         </Typography>
-        <Typography sx={{ fontSize: 12, color: "text.secondary" }}>{meta}</Typography>
+        <Typography sx={{ fontSize: 12, opacity: 0.7 }}>{meta}</Typography>
       </Box>
       <IconButton
         size="small"
@@ -81,7 +83,7 @@ const FileCard = ({ attachment, mine, disabled, compact }) => {
           e.stopPropagation();
           if (!disabled) downloadFile(attachment.url, name);
         }}
-        sx={{ border: "1px solid rgba(0,0,0,0.15)", color: "text.secondary" }}
+        sx={{ border: "1px solid", borderColor: mine ? "rgba(255,255,255,0.35)" : "rgba(30,30,63,0.18)", color: "inherit" }}
       >
         <DownloadIcon fontSize="small" />
       </IconButton>

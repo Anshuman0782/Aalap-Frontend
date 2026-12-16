@@ -1,9 +1,12 @@
 import moment from "moment";
+import { chatTheme } from "../constants/chatTheme";
 import React, { Fragment, useCallback, useEffect, useMemo } from "react";
 import AppLayout from "../components/layout/AppLayout";
 import { IconButton, Menu, MenuItem, Skeleton, Stack, Tooltip, Typography } from "@mui/material";
 import { useRef } from "react";
-import { AttachFile as AttachFileIcon, Send as SendIcon, EmojiEmotions as EmojiIcon, Close as CloseIcon, Delete as DeleteIcon } from "@mui/icons-material";
+import { AttachFile as AttachFileIcon, Send as SendIcon, EmojiEmotions as EmojiIcon, Close as CloseIcon, Delete as DeleteIcon, Reply as ReplyIcon } from "@mui/icons-material";
+import ReplyQuote from "../components/shared/ReplyQuote";
+import { ChatScreenSkeleton, MessagesSkeleton } from "../components/layout/Skeletons";
 import { grayColor, orange } from "../constants/color";
 import { InputBox } from "../components/styles/StyleComponents";
 import FileMenu from "../components/dialogs/FileMenu";
@@ -41,8 +44,40 @@ const Chat = ({chatId, user, chats = [], onlineUsers = [] }) => {
   const [fileMenuAnchor, setFileMenuAnchor ] = useState(null);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
 
+  // ---- Replies ----
+  const [replyingTo, setReplyingTo] = useState(null); // quote shape: { _id, sender, content, attachment, deleted }
+  const [highlightedId, setHighlightedId] = useState(null);
+  const inputRef = useRef(null);
+  const highlightTimer = useRef(null);
 
-  // ---- Message selection / delete (WhatsApp style) ----
+  const startReply = useCallback((msg) => {
+    if (!msg?._id || msg.deletedForEveryone) return;
+    setReplyingTo({
+      _id: msg._id,
+      sender: msg.sender,
+      content: msg.content || "",
+      attachment: msg.attachments?.[0] || null,
+      deleted: false,
+    });
+    setTimeout(() => inputRef.current?.focus(), 0);
+  }, []);
+
+  // Tap a quote to jump to the original message
+  const jumpToMessage = useCallback((id) => {
+    const el = document.getElementById(`msg-${id}`);
+    if (!el) {
+      toast("That message is further up. Scroll up to load older messages.");
+      return;
+    }
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    setHighlightedId(String(id));
+    clearTimeout(highlightTimer.current);
+    highlightTimer.current = setTimeout(() => setHighlightedId(null), 1600);
+  }, []);
+  useEffect(() => () => clearTimeout(highlightTimer.current), []);
+
+
+  // ---- Message selection / delete ----
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
   const [messageMenu, setMessageMenu] = useState(null); // { position, message }
@@ -110,8 +145,9 @@ const toggleEmojiPicker = () => {
     e.preventDefault();
     if (!message.trim()) return;
 
-    socket.emit(NEW_MESSAGE,{ chatId, members,message});
+    socket.emit(NEW_MESSAGE, { chatId, message, replyTo: replyingTo?._id });
     setMessage("");
+    setReplyingTo(null);
   };
 
   useEffect(() => {
@@ -125,6 +161,7 @@ const toggleEmojiPicker = () => {
       setSelectionMode(false);
       setSelectedIds([]);
       setUserTyping(false);
+      setReplyingTo(null);
     };
   }, [chatId]);
 
@@ -268,7 +305,7 @@ const alertListener = useCallback((data) => {
 
   const currentChat = chats?.find((c) => c._id === chatId);
 
-  return chatDetails.isLoading ? ( <Skeleton /> ) : (
+  return chatDetails.isLoading ? ( <ChatScreenSkeleton /> ) : (
     <Fragment>
     {selectionMode ? (
       <Stack
@@ -279,7 +316,7 @@ const alertListener = useCallback((data) => {
           flexShrink: 0,
           px: 1,
           py: 0.5,
-          bgcolor: "#075E54",
+          background: "linear-gradient(90deg, #1e1e3f, #3b3b72)",
           color: "white",
         }}
       >
@@ -291,6 +328,22 @@ const alertListener = useCallback((data) => {
         <Typography sx={{ flex: 1 }}>
           {selectedIds.length} selected
         </Typography>
+        {selectedIds.length === 1 && (() => {
+          const only = allMessages.find((m) => String(m._id) === selectedIds[0]);
+          return only && !only.deletedForEveryone ? (
+            <Tooltip title="Reply">
+              <IconButton
+                onClick={() => {
+                  startReply(only);
+                  exitSelection();
+                }}
+                sx={{ color: "white" }}
+              >
+                <ReplyIcon />
+              </IconButton>
+            </Tooltip>
+          ) : null;
+        })()}
         <Tooltip title="Delete">
           <span>
             <IconButton
@@ -319,16 +372,15 @@ const alertListener = useCallback((data) => {
         overflowX:"hidden",
         overflowY: "auto",
         py: 1,
-        // WhatsApp-like soft wallpaper
-        bgcolor: "#efeae2",
-        backgroundImage:
-          "radial-gradient(rgba(0,0,0,0.035) 1px, transparent 1px), radial-gradient(rgba(0,0,0,0.025) 1px, transparent 1px)",
-        backgroundSize: "22px 22px, 22px 22px",
-        backgroundPosition: "0 0, 11px 11px",
+        // Aalap wallpaper: soft lavender with a fine dot grid
+        bgcolor: chatTheme.wallpaper,
+        backgroundImage: chatTheme.wallpaperPattern,
+        backgroundSize: chatTheme.wallpaperSize,
       }}
       
       >
 
+       {oldMessageChunk.isLoading && page === 1 && allMessages.length === 0 && <MessagesSkeleton />}
        { allMessages.map((i, index) => {
               const prev = allMessages[index - 1];
               const day = i.createdAt ? moment(i.createdAt).startOf("day").valueOf() : null;
@@ -346,6 +398,9 @@ const alertListener = useCallback((data) => {
                     selected={selectedIds.includes(String(i._id))}
                     onToggleSelect={toggleSelect}
                     onOpenMenu={openMessageMenu}
+                    onReply={startReply}
+                    onJumpTo={jumpToMessage}
+                    highlighted={highlightedId === String(i._id)}
                     firstInGroup={!sameRun}
                     showName={!!currentChat?.groupChat && !sameRun && String(i.sender?._id) !== String(user?._id)}
                   />
@@ -365,6 +420,30 @@ const alertListener = useCallback((data) => {
      onSubmit={submitHandler}
     >
 
+{/* Replying-to bar above the message box */}
+{replyingTo && (
+  <Stack
+    direction="row"
+    alignItems="center"
+    spacing={1}
+    sx={{
+      px: { xs: 1.25, sm: 2 },
+      pt: 1,
+      pb: 0.5,
+      bgcolor: "background.paper",
+      borderTop: "1px solid rgba(59,59,114,0.12)",
+    }}
+  >
+    <ReplyIcon sx={{ color: chatTheme.accent, flexShrink: 0 }} />
+    <Box sx={{ flex: 1, minWidth: 0 }}>
+      <ReplyQuote reply={replyingTo} myId={user?._id} inComposer onClick={() => jumpToMessage(replyingTo._id)} />
+    </Box>
+    <IconButton size="small" aria-label="Cancel reply" onClick={() => setReplyingTo(null)}>
+      <CloseIcon fontSize="small" />
+    </IconButton>
+  </Stack>
+)}
+
 <Stack
   direction="row"
   alignItems="center"
@@ -377,7 +456,7 @@ const alertListener = useCallback((data) => {
     position: "sticky",
     bottom: 0,
     bgcolor: "background.paper",
-    borderTop: "1px solid rgba(0,0,0,0.1)",
+    borderTop: replyingTo ? "none" : "1px solid rgba(0,0,0,0.1)",
     boxShadow: "0 -2px 6px rgba(0,0,0,0.05)",
   }}
 >
@@ -447,9 +526,11 @@ const alertListener = useCallback((data) => {
 
 
     <InputBox
+  ref={inputRef}
   placeholder="Type a message..."
   value={message}
   onChange={messageOnChange}
+  onKeyDown={(e) => e.key === "Escape" && setReplyingTo(null)}
   sx={{
     flex: 1,
     ml: 0.5, // space between icon & text
@@ -497,7 +578,12 @@ const alertListener = useCallback((data) => {
 
 
     </form>
-    <FileMenu anchorE1 = {fileMenuAnchor} chatId ={chatId} />
+    <FileMenu
+      anchorE1={fileMenuAnchor}
+      chatId={chatId}
+      replyTo={replyingTo?._id}
+      onSent={() => setReplyingTo(null)}
+    />
 
     {/* Per-message menu (arrow button or right-click) */}
     <Menu
@@ -506,6 +592,16 @@ const alertListener = useCallback((data) => {
       anchorReference="anchorPosition"
       anchorPosition={messageMenu?.position}
     >
+      {messageMenu && !messageMenu.message.deletedForEveryone && (
+        <MenuItem
+          onClick={() => {
+            startReply(messageMenu.message);
+            closeMessageMenu();
+          }}
+        >
+          Reply
+        </MenuItem>
+      )}
       <MenuItem
         onClick={() => {
           toggleSelect(messageMenu.message);
@@ -540,7 +636,7 @@ const alertListener = useCallback((data) => {
 
 export default AppLayout()(Chat);
 
-// Sticky day label between messages, like WhatsApp: Today / Yesterday / Monday / 12 December 2026
+// Sticky day label between messages: Today / Yesterday / Monday / 12 December 2026
 const DateChip = ({ date }) => {
   const m = moment(date);
   const label = m.isSame(moment(), "day")
@@ -554,14 +650,16 @@ const DateChip = ({ date }) => {
     <Box sx={{ position: "sticky", top: 6, zIndex: 3, display: "flex", justifyContent: "center", my: 1, pointerEvents: "none" }}>
       <Box
         sx={{
-          px: 1.5,
+          px: 1.75,
           py: 0.5,
-          borderRadius: "8px",
-          bgcolor: "#ffffff",
-          color: "#54656f",
-          fontSize: 12.5,
-          fontWeight: 500,
-          boxShadow: "0 1px 0.5px rgba(11,20,26,0.13)",
+          borderRadius: "999px",
+          bgcolor: "rgba(59,59,114,0.82)",
+          backdropFilter: "blur(6px)",
+          color: "#fff",
+          fontSize: 12,
+          fontWeight: 600,
+          letterSpacing: 0.3,
+          boxShadow: "0 2px 6px rgba(59,59,114,0.25)",
         }}
       >
         {label}

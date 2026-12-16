@@ -2,21 +2,25 @@ import { Box, Checkbox, IconButton, Typography } from "@mui/material";
 import {
   Block as BlockIcon,
   KeyboardArrowDown as ArrowDownIcon,
+  Reply as ReplyIcon,
 } from "@mui/icons-material";
-import React, { memo, useRef } from "react";
-import { liteBlue } from "../../constants/color";
+import React, { memo, useRef, useState } from "react";
 import moment from "moment";
+import { motion } from "framer-motion";
 import { attachmentKind } from "../../lib/features";
+import { chatTheme, nameColor } from "../../constants/chatTheme";
 import MessageAttachments from "./RenderAttachment";
 import Linkify, { findLinks } from "./Linkify";
 import LinkPreview from "./LinkPreview";
-import { motion } from "framer-motion";
+import ReplyQuote from "./ReplyQuote";
 
-// Only real saved messages (Mongo ObjectId) can be selected/deleted.
+// Only real saved messages (Mongo ObjectId) can be selected/deleted/replied to.
 // System alerts like "Welcome to group" have no real id.
 const isRealMessage = (id) => /^[a-f\d]{24}$/i.test(String(id || ""));
 
 const LONG_PRESS_MS = 500;
+const SWIPE_TRIGGER = 56; // px to the right that starts a reply
+const SWIPE_MAX = 76;
 
 const MessageComponent = ({
   message,
@@ -25,6 +29,9 @@ const MessageComponent = ({
   selected = false,
   onToggleSelect,
   onOpenMenu,
+  onReply,
+  onJumpTo,
+  highlighted = false,
   showName = false,
   firstInGroup = true,
 }) => {
@@ -35,11 +42,15 @@ const MessageComponent = ({
     attachments = [],
     createdAt,
     deletedForEveryone,
+    replyTo,
   } = message;
-  const sameSender = sender?._id === user?._id;
+  const mine = String(sender?._id) === String(user?._id);
   const actionable = isRealMessage(_id) && !!onOpenMenu;
+  const canReply = isRealMessage(_id) && !deletedForEveryone && !!onReply;
 
   const pressTimer = useRef(null);
+  const touch = useRef(null);
+  const [swipe, setSwipe] = useState(0);
 
   const handleClick = (e) => {
     if (!actionable || !selectionMode) return;
@@ -54,12 +65,35 @@ const MessageComponent = ({
     else onOpenMenu({ top: e.clientY, left: e.clientX }, message);
   };
 
-  // Long press on phones starts selection, like WhatsApp
-  const startPress = () => {
-    if (!actionable || selectionMode) return;
-    pressTimer.current = setTimeout(() => onToggleSelect(message), LONG_PRESS_MS);
+  // Touch: long press selects; swipe right replies
+  const onTouchStart = (e) => {
+    const t = e.touches[0];
+    touch.current = { x: t.clientX, y: t.clientY, swiping: false };
+    if (actionable && !selectionMode)
+      pressTimer.current = setTimeout(() => onToggleSelect(message), LONG_PRESS_MS);
   };
-  const cancelPress = () => clearTimeout(pressTimer.current);
+  const onTouchMove = (e) => {
+    clearTimeout(pressTimer.current);
+    if (!touch.current || !canReply || selectionMode) return;
+    const t = e.touches[0];
+    const dx = t.clientX - touch.current.x;
+    const dy = Math.abs(t.clientY - touch.current.y);
+    if (!touch.current.swiping && dy > 12) {
+      touch.current = null; // vertical scroll, not a swipe
+      return;
+    }
+    if (dx > 8) touch.current.swiping = true;
+    if (touch.current.swiping) setSwipe(Math.max(0, Math.min(dx, SWIPE_MAX)));
+  };
+  const onTouchEnd = () => {
+    clearTimeout(pressTimer.current);
+    if (swipe >= SWIPE_TRIGGER) {
+      onReply(message);
+      navigator.vibrate?.(15);
+    }
+    touch.current = null;
+    setSwipe(0);
+  };
 
   const openMenuFromArrow = (e) => {
     e.stopPropagation();
@@ -67,46 +101,80 @@ const MessageComponent = ({
     onOpenMenu({ top: rect.bottom, left: rect.left }, message);
   };
 
+  const hasFiles = attachments.length > 0 && !deletedForEveryone;
   const visualOnly =
-    !deletedForEveryone &&
+    hasFiles &&
     !content &&
-    attachments.length > 0 &&
+    !replyTo &&
     attachments.every((a) => ["image", "video"].includes(attachmentKind(a)));
   const firstLink = content ? findLinks(content)[0] : null;
   const time = moment(createdAt).format("HH:mm");
-  const bubbleColor = sameSender ? "#d9fdd3" : "#ffffff";
 
-  const timeLabel = (
-    <span style={{ fontSize: 11, whiteSpace: "nowrap", lineHeight: 1 }}>{time}</span>
-  );
+  const bg = mine ? chatTheme.mine : chatTheme.theirs;
+  const color = mine ? chatTheme.mineText : chatTheme.theirsText;
+  const metaColor = visualOnly ? "white" : mine ? chatTheme.mineMeta : chatTheme.theirsMeta;
+  const R = chatTheme.radius;
+  const r = chatTheme.cornerRadius;
+
+  const timeLabel = <span style={{ fontSize: 11, whiteSpace: "nowrap", lineHeight: 1 }}>{time}</span>;
 
   return (
     <Box
+      id={isRealMessage(_id) ? `msg-${_id}` : undefined}
       onClick={handleClick}
       onContextMenu={handleContextMenu}
-      onTouchStart={startPress}
-      onTouchEnd={cancelPress}
-      onTouchMove={cancelPress}
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+      onTouchCancel={onTouchEnd}
       sx={{
+        position: "relative",
         display: "flex",
         alignItems: "center",
         width: "100%",
         flexShrink: 0,
-        mt: firstInGroup ? 1 : 0.25,
-        px: { xs: 1, sm: 2 },
-        py: selectionMode ? 0.25 : 0,
-        bgcolor: selected ? "rgba(37, 211, 102, 0.18)" : "transparent",
+        mt: firstInGroup ? 1.25 : 0.375,
+        px: { xs: 1.25, sm: 2.5 },
+        py: selectionMode || highlighted ? 0.25 : 0,
+        bgcolor: selected || highlighted ? chatTheme.selection : "transparent",
         cursor: selectionMode && actionable ? "pointer" : "default",
-        transition: "background-color 0.15s",
-        "&:hover .msg-arrow": { opacity: 1 },
+        transition: "background-color 0.4s",
+        "&:hover .msg-tools": { opacity: 1 },
       }}
     >
+      {/* Reply arrow that appears while swiping */}
+      {swipe > 0 && (
+        <Box
+          sx={{
+            position: "absolute",
+            left: 8,
+            top: "50%",
+            transform: `translateY(-50%) scale(${0.6 + (0.4 * swipe) / SWIPE_MAX})`,
+            width: 30,
+            height: 30,
+            borderRadius: "50%",
+            bgcolor: swipe >= SWIPE_TRIGGER ? chatTheme.accent : "rgba(59,59,114,0.15)",
+            color: swipe >= SWIPE_TRIGGER ? "white" : chatTheme.indigo,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <ReplyIcon sx={{ fontSize: 18 }} />
+        </Box>
+      )}
+
       {selectionMode && (
         <Checkbox
           size="small"
           checked={selected}
           disabled={!actionable}
-          sx={{ p: 0.5, mr: 1, visibility: actionable ? "visible" : "hidden" }}
+          sx={{
+            p: 0.5,
+            mr: 1,
+            visibility: actionable ? "visible" : "hidden",
+            "&.Mui-checked": { color: chatTheme.indigo },
+          }}
         />
       )}
 
@@ -114,64 +182,54 @@ const MessageComponent = ({
         sx={{
           flex: 1,
           display: "flex",
-          justifyContent: sameSender ? "flex-end" : "flex-start",
+          alignItems: "center",
+          gap: 0.5,
+          flexDirection: mine ? "row-reverse" : "row",
           minWidth: 0,
+          transform: swipe ? `translateX(${swipe}px)` : "none",
+          transition: swipe ? "none" : "transform 0.2s",
         }}
       >
         <motion.div
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={{ opacity: 0, y: 6, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.18 }}
           style={{
             position: "relative",
-            backgroundColor: bubbleColor,
-            color: "#111b21",
-            borderRadius: "8px",
-            borderTopRightRadius: sameSender && firstInGroup ? 0 : 8,
-            borderTopLeftRadius: !sameSender && firstInGroup ? 0 : 8,
-            padding: attachments.length && !deletedForEveryone ? "3px" : "6px 8px 8px 9px",
-            maxWidth: "min(85%, 520px)",
-            minWidth: 70,
-            boxShadow: "0 1px 0.5px rgba(11,20,26,0.13)",
-            fontSize: "14.2px",
+            background: bg,
+            color,
+            borderRadius: R,
+            borderTopRightRadius: mine && !firstInGroup ? r : R,
+            borderBottomRightRadius: mine ? r : R,
+            borderTopLeftRadius: !mine && !firstInGroup ? r : R,
+            borderBottomLeftRadius: !mine ? r : R,
+            padding: hasFiles ? 4 : "7px 12px 8px 12px",
+            maxWidth: "min(82%, 520px)",
+            minWidth: 64,
+            boxShadow: mine
+              ? "0 2px 8px rgba(59,59,114,0.25)"
+              : "0 1px 3px rgba(30,30,63,0.1)",
+            fontSize: "14.5px",
             overflowWrap: "anywhere",
             userSelect: selectionMode ? "none" : "text",
           }}
         >
-          {/* Bubble tail on the first message of a run */}
-          {firstInGroup && (
-            <svg
-              width="8"
-              height="13"
-              viewBox="0 0 8 13"
-              style={{
-                position: "absolute",
-                top: 0,
-                [sameSender ? "right" : "left"]: -8,
-                transform: sameSender ? "none" : "scaleX(-1)",
-              }}
-            >
-              <path d="M0 0h8L1.5 8.5C.7 9.5 0 10 0 10z" fill={bubbleColor} />
-            </svg>
-          )}
-
           {actionable && !selectionMode && (
             <IconButton
-              className="msg-arrow"
+              className="msg-tools"
               size="small"
               onClick={openMenuFromArrow}
               aria-label="Message options"
               sx={{
                 position: "absolute",
                 zIndex: 2,
-                top: 2,
-                right: 2,
+                top: 3,
+                right: 3,
                 p: "1px",
-                color: visualOnly ? "white" : "rgba(0,0,0,0.45)",
-                background: visualOnly
-                  ? "radial-gradient(rgba(0,0,0,0.35), transparent 70%)"
-                  : `radial-gradient(${bubbleColor} 55%, transparent 75%)`,
-                // Phones use long-press instead (like WhatsApp); desktop shows it on hover
+                color: visualOnly || mine ? "white" : chatTheme.theirsMeta,
+                bgcolor: visualOnly ? "rgba(0,0,0,0.35)" : mine ? chatTheme.mineSolid : chatTheme.theirs,
+                "&:hover": { bgcolor: visualOnly ? "rgba(0,0,0,0.5)" : mine ? chatTheme.indigo : chatTheme.theirsCard },
+                // Phones use long-press and swipe instead; desktop shows it on hover
                 display: { xs: "none", md: "inline-flex" },
                 opacity: 0,
                 transition: "opacity 0.15s",
@@ -184,15 +242,27 @@ const MessageComponent = ({
           {showName && (
             <Typography
               sx={{
-                color: liteBlue,
-                fontWeight: 600,
-                fontSize: 12.8,
-                px: attachments.length && !deletedForEveryone ? "6px" : 0,
-                pt: attachments.length && !deletedForEveryone ? "3px" : 0,
+                color: nameColor(sender?._id),
+                fontWeight: 700,
+                fontSize: 12.5,
+                px: hasFiles ? "8px" : 0,
+                pt: hasFiles ? "4px" : 0,
+                pb: 0.25,
               }}
             >
               {sender?.name}
             </Typography>
+          )}
+
+          {replyTo && !deletedForEveryone && (
+            <Box sx={{ mb: 0.5, mx: hasFiles ? 0 : -0.5, mt: hasFiles ? 0 : 0.25 }}>
+              <ReplyQuote
+                reply={replyTo}
+                mine={mine}
+                myId={user?._id}
+                onClick={!selectionMode && onJumpTo ? () => onJumpTo(replyTo._id) : undefined}
+              />
+            </Box>
           )}
 
           {deletedForEveryone ? (
@@ -204,19 +274,19 @@ const MessageComponent = ({
                 gap: 0.5,
                 fontStyle: "italic",
                 fontSize: 14,
-                color: "text.secondary",
-                pr: 6,
+                opacity: 0.75,
+                pr: 5.5,
               }}
             >
               <BlockIcon sx={{ fontSize: 16 }} />
-              {sameSender ? "You deleted this message" : "This message was deleted"}
+              {mine ? "You deleted this message" : "This message was deleted"}
             </Typography>
           ) : (
             <>
-              {attachments.length > 0 && (
+              {hasFiles && (
                 <MessageAttachments
                   attachments={attachments}
-                  mine={sameSender}
+                  mine={mine}
                   disabled={selectionMode}
                   createdAt={createdAt}
                   meta={visualOnly ? timeLabel : null}
@@ -224,15 +294,16 @@ const MessageComponent = ({
               )}
 
               {content && (
-                <Box sx={{ px: attachments.length ? "6px" : 0, pt: attachments.length ? 0.5 : 0 }}>
-                  {firstLink && <LinkPreview url={firstLink} mine={sameSender} disabled={selectionMode} />}
-                  <Typography
-                    component="div"
-                    sx={{ fontSize: "14.2px", lineHeight: 1.4, whiteSpace: "pre-wrap" }}
-                  >
-                    <Linkify text={content} onLinkClick={(e) => selectionMode && e.preventDefault()} />
+                <Box sx={{ px: hasFiles ? "8px" : 0, pt: hasFiles ? 0.5 : 0 }}>
+                  {firstLink && <LinkPreview url={firstLink} mine={mine} disabled={selectionMode} />}
+                  <Typography component="div" sx={{ fontSize: "14.5px", lineHeight: 1.45, whiteSpace: "pre-wrap" }}>
+                    <Linkify
+                      text={content}
+                      linkColor={mine ? chatTheme.mineLink : chatTheme.theirsLink}
+                      onLinkClick={(e) => selectionMode && e.preventDefault()}
+                    />
                     {/* room for the time so it sits on the last line */}
-                    <span style={{ display: "inline-block", width: 44 }} />
+                    <span style={{ display: "inline-block", width: 40 }} />
                   </Typography>
                 </Box>
               )}
@@ -242,19 +313,40 @@ const MessageComponent = ({
           {!visualOnly && (
             <Box
               sx={{
-                position: "absolute",
-                right: 7,
-                bottom: content || deletedForEveryone ? 4 : 2,
-                color: "rgba(17,27,33,0.55)",
-                ...(attachments.length && !content && !deletedForEveryone
-                  ? { position: "static", textAlign: "right", px: "6px", pb: "2px", pt: "2px" }
-                  : {}),
+                color: metaColor,
+                ...(hasFiles && !content
+                  ? { textAlign: "right", px: "8px", pb: "3px", pt: "3px" }
+                  : { position: "absolute", right: 12, bottom: hasFiles ? 7 : 6 }),
               }}
             >
               {timeLabel}
             </Box>
           )}
         </motion.div>
+
+        {/* Quick reply button on desktop hover */}
+        {canReply && !selectionMode && (
+          <IconButton
+            className="msg-tools"
+            size="small"
+            aria-label="Reply"
+            onClick={(e) => {
+              e.stopPropagation();
+              onReply(message);
+            }}
+            sx={{
+              display: { xs: "none", md: "inline-flex" },
+              opacity: 0,
+              transition: "opacity 0.15s",
+              color: chatTheme.indigo,
+              bgcolor: "rgba(255,255,255,0.85)",
+              boxShadow: "0 1px 3px rgba(0,0,0,0.12)",
+              "&:hover": { bgcolor: "white" },
+            }}
+          >
+            <ReplyIcon fontSize="small" />
+          </IconButton>
+        )}
       </Box>
     </Box>
   );
